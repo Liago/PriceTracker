@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, ExternalLink, Save, Trash2, RefreshCw, Maximize2, X, Calendar, AlertCircle, Loader2, ImageOff, Target } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Save, Trash2, RefreshCw, Maximize2, X, AlertCircle, Loader2, ImageOff, Target } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { toast } from 'sonner'
 import TrackingHealthBadge from '../components/TrackingHealthBadge'
@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Input, Label } from '../components/ui/input'
+import { DatePicker } from '../components/ui/date-picker'
 import { NumberTicker } from '../components/ui/number-ticker'
 import { BlurFade } from '../components/ui/blur-fade'
 import { cn } from '../lib/utils'
@@ -374,16 +375,12 @@ export default function ProductDetail() {
 
                     <div>
                       <Label htmlFor="monitor-until">Monitora fino al</Label>
-                      <div className="relative">
-                        <Calendar size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle" aria-hidden="true" />
-                        <Input
-                          id="monitor-until"
-                          type="date"
-                          value={monitoringUntil}
-                          onChange={(e) => setMonitoringUntil(e.target.value)}
-                          className="pl-9"
-                        />
-                      </div>
+                      <DatePicker
+                        id="monitor-until"
+                        value={monitoringUntil}
+                        onChange={setMonitoringUntil}
+                        placeholder="Senza scadenza"
+                      />
                     </div>
                   </div>
 
