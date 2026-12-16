@@ -1,15 +1,21 @@
 import { useLiveRefresh } from '../lib/useLiveRefresh'
-import { useState, useEffect, useMemo, useCallback, type MouseEvent } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
+import { useState, useEffect, useMemo, useCallback, type MouseEvent, type ReactNode } from 'react'
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { Plus, Trash2, LayoutGrid, List, Search, Store, ArrowUpDown, ChevronDown, ImageOff, Target } from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  Plus, Trash2, LayoutGrid, List, Search, Store, ArrowUpDown, ChevronDown, ImageOff, Target,
+  TrendingDown, TrendingUp, Minus, RotateCw, X,
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import ConfirmationModal from '../components/ConfirmationModal'
 import { supabase } from '../lib/supabase'
 import TrackingHealthBadge, { needsAttention } from '../components/TrackingHealthBadge'
+import PriceSparkline, { type SparkPoint } from '../components/PriceSparkline'
 import type { LayoutContext } from '../components/Layout'
 import type { Product, TrackingHealth } from '../lib/types'
 import { formatDate, priceText, toNumber } from '../lib/format'
+import { usePriceTrends, priceChange, formatPercent, type PriceChange } from '../lib/priceTrend'
 import { Card } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -20,6 +26,9 @@ import { cn } from '../lib/utils'
 
 type ViewMode = 'grid' | 'list'
 type SortKey = 'date-desc' | 'date-asc' | 'price-asc' | 'price-desc' | 'name-asc'
+type StatusFilter = 'all' | 'target' | 'attention'
+
+const SORT_KEYS: SortKey[] = ['date-desc', 'date-asc', 'price-asc', 'price-desc', 'name-asc']
 
 /** Le colonne leggere che servono ai numeri in alto e all'elenco dei negozi. */
 interface SummaryRow {
@@ -31,6 +40,7 @@ interface SummaryRow {
 }
 
 const PAGE_SIZE = 12
+const SEARCH_DEBOUNCE_MS = 250
 
 function readViewMode(): ViewMode {
   try {
@@ -47,9 +57,43 @@ function reachedTarget(row: Pick<SummaryRow, 'current_price' | 'target_price'>):
   return current !== null && target !== null && current <= target
 }
 
+/**
+ * Filtri, ordinamento e pagina vivono nell'URL: un link condiviso o il tasto
+ * "indietro" dal dettaglio riportano esattamente alla stessa vista, invece che
+ * alla prima pagina senza filtri.
+ */
+function useDashboardParams() {
+  const [params, setParams] = useSearchParams()
+
+  const q = params.get('q') ?? ''
+  const store = params.get('negozio') ?? 'all'
+  const sortParam = params.get('ordine') as SortKey | null
+  const sort: SortKey = sortParam && SORT_KEYS.includes(sortParam) ? sortParam : 'date-desc'
+  const statusParam = params.get('stato')
+  const status: StatusFilter = statusParam === 'target' || statusParam === 'attention' ? statusParam : 'all'
+  const page = Math.max(1, Number(params.get('pagina')) || 1)
+
+  /** Cambiare un filtro riporta sempre a pagina 1; i valori di default spariscono dall'URL. */
+  const update = useCallback((changes: Partial<Record<'q' | 'negozio' | 'ordine' | 'stato' | 'pagina', string>>) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev)
+      const defaults: Record<string, string> = { q: '', negozio: 'all', ordine: 'date-desc', stato: 'all', pagina: '1' }
+      if (!('pagina' in changes)) next.delete('pagina')
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === undefined || value === defaults[key]) next.delete(key)
+        else next.set(key, value)
+      }
+      return next
+    }, { replace: true })
+  }, [setParams])
+
+  return { q, store, sort, status, page, update }
+}
+
 export default function Dashboard() {
   const { user } = useAuth()
   const [viewMode, setViewMode] = useState<ViewMode>(readViewMode)
+  const { q: searchTerm, store: selectedStore, sort: sortBy, status, page, update } = useDashboardParams()
 
   useEffect(() => {
     try {
@@ -59,39 +103,72 @@ export default function Dashboard() {
     }
   }, [viewMode])
 
+  // La casella di ricerca risponde subito; la query parte quando si smette di scrivere.
+  const [searchInput, setSearchInput] = useState(searchTerm)
+  useEffect(() => setSearchInput(searchTerm), [searchTerm])
+  useEffect(() => {
+    if (searchInput === searchTerm) return
+    const timer = setTimeout(() => update({ q: searchInput.trim() }), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [searchInput, searchTerm, update])
+
   const [products, setProducts] = useState<Product[]>([])
   const [loading, setLoading] = useState(true)
   const [loadedOnce, setLoadedOnce] = useState(false)
+  const [fetchError, setFetchError] = useState(false)
   const [deleteProductId, setDeleteProductId] = useState<string | null>(null)
+  const [totalProducts, setTotalProducts] = useState(0)
 
   // Context from Layout for refresh trigger
   const outlet = useOutletContext<LayoutContext | undefined>()
   const refreshTrigger = outlet?.refreshTrigger ?? 0
 
-  // Filter & Sort State
-  const [searchTerm, setSearchTerm] = useState('')
-  const [selectedStore, setSelectedStore] = useState('all')
-  const [sortBy, setSortBy] = useState<SortKey>('date-desc')
-
-  // Pagination State
-  const [page, setPage] = useState(1)
-  const [totalProducts, setTotalProducts] = useState(0)
-
+  // Una sola lettura leggera di tutti i prodotti: da qui escono l'elenco dei
+  // negozi per il filtro, i quattro numeri in alto e gli id per i filtri di stato.
+  const [liveVersion, setLiveVersion] = useState(0)
+  const [summary, setSummary] = useState<SummaryRow[] | null>(null)
   useEffect(() => {
-    // Reset page when filters change
-    setPage(1)
-  }, [searchTerm, selectedStore, sortBy])
+    if (!user) return
+    const fetchSummary = async () => {
+      const { data } = await supabase
+        .from('products')
+        .select('id, store, current_price, target_price, tracking_health')
+      setSummary((data as SummaryRow[]) || [])
+    }
+    fetchSummary()
+  }, [user, refreshTrigger, liveVersion]) // Background checks refresh totals too
+
+  // "Al prezzo obiettivo" confronta due colonne, e PostgREST non lo sa fare in
+  // un filtro: gli id si ricavano dal riepilogo, che è già in memoria.
+  const statusIds = useMemo(() => {
+    if (status === 'all' || !summary) return null
+    return summary
+      .filter((row) => (status === 'target' ? reachedTarget(row) : needsAttention(row.tracking_health)))
+      .map((row) => row.id)
+  }, [status, summary])
+  const statusKey = statusIds?.join(',') ?? ''
 
   const fetchProducts = useCallback(async () => {
     if (!user) return
+    // Il filtro di stato aspetta il riepilogo: senza gli id mostrerebbe tutto.
+    if (status !== 'all' && summary === null) return
     setLoading(true)
+    setFetchError(false)
     try {
+      const ids = statusKey ? statusKey.split(',') : []
+      if (status !== 'all' && ids.length === 0) {
+        setProducts([])
+        setTotalProducts(0)
+        return
+      }
+
       let query = supabase
         .from('products')
         .select('*', { count: 'exact' })
 
       if (searchTerm) query = query.ilike('name', `%${searchTerm}%`)
       if (selectedStore !== 'all') query = query.eq('store', selectedStore)
+      if (status !== 'all') query = query.in('id', ids)
 
       switch (sortBy) {
         case 'date-desc': query = query.order('created_at', { ascending: false }); break
@@ -99,7 +176,6 @@ export default function Dashboard() {
         case 'price-asc': query = query.order('current_price', { ascending: true }); break
         case 'price-desc': query = query.order('current_price', { ascending: false }); break
         case 'name-asc': query = query.order('name', { ascending: true }); break
-        default: query = query.order('created_at', { ascending: false })
       }
 
       const from = (page - 1) * PAGE_SIZE
@@ -112,86 +188,105 @@ export default function Dashboard() {
       setTotalProducts(count || 0)
     } catch (error) {
       console.error('Error fetching products:', error)
+      setFetchError(true)
     } finally {
       setLoading(false)
       setLoadedOnce(true)
     }
-  }, [user, page, searchTerm, selectedStore, sortBy])
+  }, [user, page, searchTerm, selectedStore, sortBy, status, statusKey, summary])
 
   useEffect(() => {
     fetchProducts()
   }, [fetchProducts, refreshTrigger])
 
-  // Una sola lettura leggera di tutti i prodotti: da qui escono sia l'elenco
-  // dei negozi per il filtro (come prima) sia i quattro numeri in alto.
-  const [liveVersion, setLiveVersion] = useState(0)
   useLiveRefresh('products', () => { void fetchProducts(); setLiveVersion(v => v + 1) })
-  const [summary, setSummary] = useState<SummaryRow[]>([])
-  useEffect(() => {
-    const fetchSummary = async () => {
-      const { data } = await supabase
-        .from('products')
-        .select('id, store, current_price, target_price, tracking_health')
-      setSummary((data as SummaryRow[]) || [])
-    }
-    fetchSummary()
-  }, [refreshTrigger, liveVersion]) // Background checks refresh totals too
 
+  const visibleIds = useMemo(() => products.map((p) => p.id), [products])
+  const trends = usePriceTrends(visibleIds, liveVersion + refreshTrigger)
+
+  const rows = useMemo(() => summary ?? [], [summary])
   const uniqueStores = useMemo(
-    () => [...new Set(summary.map((p) => p.store).filter((s): s is string => Boolean(s)))],
-    [summary],
+    () => [...new Set(rows.map((p) => p.store).filter((s): s is string => Boolean(s)))].sort((a, b) => a.localeCompare(b)),
+    [rows],
   )
 
   const stats = useMemo(() => ({
-    tracked: summary.length,
-    atTarget: summary.filter(reachedTarget).length,
-    attention: summary.filter((row) => needsAttention(row.tracking_health)).length,
+    tracked: rows.length,
+    atTarget: rows.filter(reachedTarget).length,
+    attention: rows.filter((row) => needsAttention(row.tracking_health)).length,
     stores: uniqueStores.length,
-  }), [summary, uniqueStores])
+  }), [rows, uniqueStores])
 
   const handleDelete = async (id: string) => {
+    const name = products.find((p) => p.id === id)?.name
     const { error } = await supabase.from('products').delete().eq('id', id)
-    if (!error) {
-      setProducts((prev) => prev.filter((p) => p.id !== id))
-      setSummary((prev) => prev.filter((p) => p.id !== id))
-      setTotalProducts((prev) => Math.max(0, prev - 1))
+    if (error) {
+      toast.error('Non è stato possibile eliminare il prodotto. Riprova.')
+      return
     }
+    setProducts((prev) => prev.filter((p) => p.id !== id))
+    setSummary((prev) => prev?.filter((p) => p.id !== id) ?? prev)
+    setTotalProducts((prev) => Math.max(0, prev - 1))
+    toast.success(name ? `«${name}» non è più monitorato` : 'Prodotto eliminato')
   }
 
   const totalPages = Math.max(1, Math.ceil(totalProducts / PAGE_SIZE))
-  const isFiltered = searchTerm !== '' || selectedStore !== 'all'
+  const isFiltered = searchTerm !== '' || selectedStore !== 'all' || status !== 'all'
+  const clearFilters = () => {
+    setSearchInput('')
+    update({ q: '', negozio: 'all', stato: 'all' })
+  }
+
+  // Se la pagina nell'URL non esiste più (prodotti eliminati), si torna all'ultima.
+  useEffect(() => {
+    if (loadedOnce && !loading && page > totalPages) update({ pagina: String(totalPages) })
+  }, [loadedOnce, loading, page, totalPages, update])
 
   // Il titolo dice il punto, ed è vero per i dati che ha sotto.
-  const headline = stats.tracked === 0
-    ? 'Inizia a monitorare un prodotto'
-    : stats.attention > 0
-      ? 'Alcuni prodotti non si leggono bene'
-      : stats.atTarget > 0
-        ? 'Alcuni prezzi hanno raggiunto il tuo obiettivo'
-        : 'I tuoi prezzi sono sotto controllo'
+  const headline = summary === null
+    ? 'I tuoi prodotti'
+    : stats.tracked === 0
+      ? 'Inizia a monitorare un prodotto'
+      : stats.attention > 0
+        ? 'Alcuni prodotti non si leggono bene'
+        : stats.atTarget > 0
+          ? 'Alcuni prezzi hanno raggiunto il tuo obiettivo'
+          : 'I tuoi prezzi sono sotto controllo'
 
-  const today = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+
+  const toggleStatus = (next: StatusFilter) => update({ stato: status === next ? 'all' : next })
 
   return (
     <div>
       <BlurFade>
-        <p className="border-b border-border pb-3 text-label text-muted-foreground">
-          Prodotti monitorati · {user?.email} · {today}
-        </p>
-        <h1 className="mt-5 font-serif text-title">{headline}</h1>
+        <p className="text-label text-muted-foreground first-letter:uppercase">{today}</p>
+        <h1 className="mt-1 font-serif text-title">{headline}</h1>
       </BlurFade>
 
-      {/* I quattro numeri che contano, in alto. */}
+      {/* I quattro numeri che contano, in alto. Due fanno anche da filtro. */}
       <BlurFade delay={0.05}>
-        <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatTile label="Prodotti monitorati" value={stats.tracked} />
-          <StatTile label="Al prezzo obiettivo" value={stats.atTarget} tone={stats.atTarget > 0 ? 'good' : undefined} />
-          <StatTile label="Da verificare" value={stats.attention} tone={stats.attention > 0 ? 'watch' : undefined} />
+          <StatTile
+            label="Al prezzo obiettivo"
+            value={stats.atTarget}
+            tone={stats.atTarget > 0 ? 'good' : undefined}
+            active={status === 'target'}
+            onToggle={stats.atTarget > 0 || status === 'target' ? () => toggleStatus('target') : undefined}
+          />
+          <StatTile
+            label="Da verificare"
+            value={stats.attention}
+            tone={stats.attention > 0 ? 'watch' : undefined}
+            active={status === 'attention'}
+            onToggle={stats.attention > 0 || status === 'attention' ? () => toggleStatus('attention') : undefined}
+          />
           <StatTile label="Negozi" value={stats.stores} />
-        </dl>
+        </div>
       </BlurFade>
 
-      {/* Ricerca, filtri e vista. */}
+      {/* Ricerca, filtri e vista: una riga sola sopra tutto quello che filtrano. */}
       <BlurFade delay={0.1}>
         <Card className="mt-6 flex flex-col gap-2 p-3 md:flex-row md:items-center md:justify-between md:gap-3">
           <div className="flex w-full gap-2 md:max-w-xs">
@@ -202,8 +297,8 @@ export default function Dashboard() {
                 placeholder="Cerca un prodotto"
                 aria-label="Cerca un prodotto"
                 className="pl-10"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
               />
             </div>
             <ViewToggle id="mobile" viewMode={viewMode} setViewMode={setViewMode} className="md:hidden" />
@@ -211,7 +306,7 @@ export default function Dashboard() {
 
           <div className="grid grid-cols-2 gap-2 md:flex">
             <SelectField icon={<Store size={16} aria-hidden="true" />} className="min-w-0 md:w-44">
-              <Select aria-label="Negozio" value={selectedStore} onChange={(e) => setSelectedStore(e.target.value)} className="pl-9">
+              <Select aria-label="Negozio" value={selectedStore} onChange={(e) => update({ negozio: e.target.value })} className="pl-9">
                 <option value="all">Tutti i negozi</option>
                 {uniqueStores.map((store) => (
                   <option key={store} value={store}>{store}</option>
@@ -220,7 +315,7 @@ export default function Dashboard() {
             </SelectField>
 
             <SelectField icon={<ArrowUpDown size={16} aria-hidden="true" />} className="min-w-0 md:w-52">
-              <Select aria-label="Ordina per" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)} className="pl-9">
+              <Select aria-label="Ordina per" value={sortBy} onChange={(e) => update({ ordine: e.target.value })} className="pl-9">
                 <option value="date-desc">Più recenti</option>
                 <option value="date-asc">Meno recenti</option>
                 <option value="price-asc">Prezzo crescente</option>
@@ -234,10 +329,38 @@ export default function Dashboard() {
         </Card>
       </BlurFade>
 
+      {/* Quanti risultati e quali filtri: annunciato anche a chi usa uno screen reader. */}
+      <div className="mt-4 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2 text-label text-muted-foreground" aria-live="polite">
+        {loadedOnce && !fetchError && (
+          <span className="tabular-nums">
+            {totalProducts === 1 ? '1 prodotto' : `${totalProducts} prodotti`}
+            {isFiltered && ' con questi filtri'}
+          </span>
+        )}
+        {status !== 'all' && (
+          <Badge tone={status === 'target' ? 'good' : 'watch'} className="pr-1">
+            {status === 'target' ? 'Al prezzo obiettivo' : 'Da verificare'}
+            <button
+              type="button"
+              onClick={() => update({ stato: 'all' })}
+              className="ml-0.5 inline-flex h-5 w-5 cursor-pointer items-center justify-center rounded-full hover:bg-[color-mix(in_srgb,currentColor_14%,transparent)]"
+              aria-label="Togli il filtro di stato"
+            >
+              <X size={12} aria-hidden="true" />
+            </button>
+          </Badge>
+        )}
+        {isFiltered && (
+          <button type="button" onClick={clearFilters} className="cursor-pointer text-foreground underline decoration-border underline-offset-4 hover:decoration-current">
+            Togli i filtri
+          </button>
+        )}
+      </div>
+
       {/* Prodotti */}
       <div
         className={cn(
-          'mt-6 grid gap-4 transition-opacity duration-200',
+          'mt-3 grid gap-4 transition-opacity duration-200',
           viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1',
           loading && loadedOnce && 'opacity-60',
         )}
@@ -245,19 +368,23 @@ export default function Dashboard() {
       >
         {!loadedOnce ? (
           Array.from({ length: 6 }, (_, i) => <ProductSkeleton key={i} viewMode={viewMode} />)
+        ) : fetchError ? (
+          <Card className="col-span-full flex flex-col items-center px-6 py-14 text-center">
+            <h2 className="font-serif text-heading">Non riesco a caricare i prodotti</h2>
+            <p className="mt-2 max-w-md text-muted-foreground">
+              Controlla la connessione e riprova. I prezzi continuano a essere controllati anche se questa pagina non si carica.
+            </p>
+            <Button variant="outline" className="mt-5" onClick={() => void fetchProducts()}>
+              <RotateCw size={16} aria-hidden="true" />
+              Riprova
+            </Button>
+          </Card>
         ) : products.length === 0 ? (
           <Card className="col-span-full flex flex-col items-center px-6 py-14 text-center">
             {isFiltered ? (
               <>
                 <h2 className="font-serif text-heading">Nessun prodotto corrisponde ai filtri</h2>
-                <Button
-                  variant="outline"
-                  className="mt-5"
-                  onClick={() => {
-                    setSearchTerm('')
-                    setSelectedStore('all')
-                  }}
-                >
+                <Button variant="outline" className="mt-5" onClick={clearFilters}>
                   Togli i filtri
                 </Button>
               </>
@@ -277,29 +404,34 @@ export default function Dashboard() {
         ) : (
           products.map((product, index) => (
             <BlurFade key={product.id} delay={0.12 + Math.min(index, 8) * 0.04}>
-              <ProductCard product={product} viewMode={viewMode} onDelete={() => setDeleteProductId(product.id)} />
+              <ProductCard
+                product={product}
+                trend={trends.get(product.id)}
+                viewMode={viewMode}
+                onDelete={() => setDeleteProductId(product.id)}
+              />
             </BlurFade>
           ))
         )}
       </div>
 
-      {/* Pagination Controls */}
-      {totalProducts > 0 && (
+      {/* Paginazione: solo quando c'è più di una pagina. */}
+      {totalPages > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Pagine">
           <Button
             variant="outline"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            onClick={() => update({ pagina: String(Math.max(1, page - 1)) })}
             disabled={page === 1 || loading}
           >
             Precedente
           </Button>
-          <span className="px-2 text-label text-muted-foreground tabular-nums">
+          <span className="px-2 text-label text-muted-foreground tabular-nums" aria-current="page">
             Pagina {page} di {totalPages}
           </span>
           <Button
             variant="outline"
-            onClick={() => setPage((p) => p + 1)}
-            disabled={page * PAGE_SIZE >= totalProducts || loading}
+            onClick={() => update({ pagina: String(page + 1) })}
+            disabled={page >= totalPages || loading}
           >
             Successiva
           </Button>
@@ -310,7 +442,7 @@ export default function Dashboard() {
         isOpen={deleteProductId !== null}
         onClose={() => setDeleteProductId(null)}
         onConfirm={() => {
-          if (deleteProductId) handleDelete(deleteProductId)
+          if (deleteProductId) void handleDelete(deleteProductId)
           setDeleteProductId(null)
         }}
         title="Eliminare il prodotto?"
@@ -324,18 +456,50 @@ export default function Dashboard() {
 
 /* ------------------------------------------------------------------------ */
 
-function StatTile({ label, value, tone }: { label: string; value: number; tone?: 'good' | 'watch' }) {
-  return (
-    <Card className="px-5 py-4">
-      <dt className="text-label text-muted-foreground">{label}</dt>
-      <dd className={cn('mt-2 text-num font-medium', tone === 'good' && 'text-good', tone === 'watch' && 'text-watch')}>
+interface StatTileProps {
+  label: string
+  value: number
+  tone?: 'good' | 'watch'
+  /** Se c'è, la tessera filtra l'elenco: diventa un bottone con stato premuto. */
+  onToggle?: () => void
+  active?: boolean
+}
+
+function StatTile({ label, value, tone, onToggle, active = false }: StatTileProps) {
+  const body = (
+    <>
+      <p className="text-label text-muted-foreground">{label}</p>
+      <p className={cn('mt-2 text-num font-medium', tone === 'good' && 'text-good', tone === 'watch' && 'text-watch')}>
         <NumberTicker value={value} />
-      </dd>
+      </p>
+    </>
+  )
+
+  if (!onToggle) return <Card className="px-5 py-4">{body}</Card>
+
+  return (
+    <Card
+      className={cn(
+        'relative transition-[border-color,background-color] duration-150 ease-out',
+        active
+          ? 'border-[color-mix(in_srgb,var(--clay)_60%,var(--line))] bg-[color-mix(in_srgb,var(--clay)_5%,var(--card))]'
+          : 'hover:border-[color-mix(in_srgb,var(--clay)_35%,var(--line))]',
+      )}
+    >
+      {/* Il bottone copre tutta la tessera: bersaglio grande, un solo tab stop. */}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-pressed={active}
+        aria-label={`${active ? 'Mostra tutti i prodotti' : `Mostra solo: ${label.toLowerCase()}`} (${value})`}
+        className="pressable absolute inset-0 z-10 cursor-pointer rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-clay"
+      />
+      <div className="px-5 py-4">{body}</div>
     </Card>
   )
 }
 
-function SelectField({ icon, className, children }: { icon: React.ReactNode; className?: string; children: React.ReactNode }) {
+function SelectField({ icon, className, children }: { icon: ReactNode; className?: string; children: ReactNode }) {
   return (
     <div className={cn('relative', className)}>
       <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle">{icon}</span>
@@ -358,7 +522,7 @@ function ViewToggle({ id, viewMode, setViewMode, className }: { id: string; view
   )
 }
 
-function ViewButton({ active, onClick, label, layoutId, children }: { active: boolean; onClick: () => void; label: string; layoutId: string; children: React.ReactNode }) {
+function ViewButton({ active, onClick, label, layoutId, children }: { active: boolean; onClick: () => void; label: string; layoutId: string; children: ReactNode }) {
   return (
     <button
       type="button"
@@ -405,12 +569,41 @@ function ProductImage({ product, className }: { product: Product; className?: st
   )
 }
 
-function ProductCard({ product, viewMode, onDelete }: { product: Product; viewMode: ViewMode; onDelete: () => void }) {
+/**
+ * La variazione del periodo, scritta: freccia + segno + parola, mai il solo
+ * colore. Un prezzo che scende è buono (verde), uno che sale è cattivo (rosso).
+ */
+function TrendLabel({ change }: { change: PriceChange }) {
+  const period = change.days >= 30 ? 'in 30 giorni' : change.days === 1 ? 'da ieri' : `in ${change.days} giorni`
+
+  if (change.direction === 'flat') {
+    return (
+      <span className="inline-flex items-center gap-1 text-label text-muted-foreground">
+        <Minus size={14} aria-hidden="true" />
+        Stabile {period}
+      </span>
+    )
+  }
+
+  const down = change.direction === 'down'
+  const Icon = down ? TrendingDown : TrendingUp
+  return (
+    <span className={cn('inline-flex items-center gap-1 text-label font-medium tabular-nums', down ? 'text-good' : 'text-bad')}>
+      <Icon size={14} aria-hidden="true" />
+      <span className="sr-only">{down ? 'Sceso del' : 'Salito del'}</span>
+      {formatPercent(change.percent)}
+      <span className="font-normal text-muted-foreground">{period}</span>
+    </span>
+  )
+}
+
+function ProductCard({ product, trend, viewMode, onDelete }: { product: Product; trend?: SparkPoint[]; viewMode: ViewMode; onDelete: () => void }) {
   const isList = viewMode === 'list'
   const currency = product.currency ?? ''
   const hasTarget = toNumber(product.target_price) !== null
   const atTarget = reachedTarget(product)
   const showHealth = product.tracking_health && product.tracking_health !== 'healthy'
+  const change = priceChange(trend, toNumber(product.current_price))
 
   const remove = (e: MouseEvent) => {
     e.preventDefault()
@@ -436,8 +629,8 @@ function ProductCard({ product, viewMode, onDelete }: { product: Product; viewMo
 
         <div className={cn('flex min-w-0 flex-1 flex-col p-4', isList && 'sm:flex-row sm:items-center sm:gap-6')}>
           <div className="min-w-0 flex-1">
-            <div className="mb-2 flex flex-wrap items-center gap-1.5 pr-8">
-              <Badge tone="neutral" className="uppercase tracking-wide">
+            <div className="mb-2 flex flex-wrap items-center gap-1.5 pr-10">
+              <Badge tone="neutral">
                 <span className="truncate">{product.store || 'Negozio sconosciuto'}</span>
               </Badge>
               {showHealth && <TrackingHealthBadge health={product.tracking_health} compact />}
@@ -454,21 +647,29 @@ function ProductCard({ product, viewMode, onDelete }: { product: Product; viewMo
           </div>
 
           <div className={cn('mt-4 flex flex-wrap items-end gap-x-6 gap-y-2', isList && 'sm:mt-0 sm:shrink-0')}>
-            <div>
-              <p className="text-label text-muted-foreground">Prezzo attuale</p>
-              <p className="text-heading font-medium tabular-nums whitespace-nowrap">
-                {currency} {priceText(product.current_price)}
-              </p>
-            </div>
-            {hasTarget && (
               <div>
-                <p className="text-label text-muted-foreground">Obiettivo</p>
-                <p className={cn('text-heading tabular-nums whitespace-nowrap', atTarget ? 'text-good' : 'text-muted-foreground')}>
-                  {currency} {priceText(product.target_price)}
+                <p className="text-label text-muted-foreground">Prezzo attuale</p>
+                <p className="text-heading font-medium tabular-nums whitespace-nowrap">
+                  {currency} {priceText(product.current_price)}
                 </p>
               </div>
-            )}
+              {hasTarget && (
+                <div>
+                  <p className="text-label text-muted-foreground">Obiettivo</p>
+                  <p className={cn('text-heading tabular-nums whitespace-nowrap', atTarget ? 'text-good' : 'text-muted-foreground')}>
+                    {currency} {priceText(product.target_price)}
+                  </p>
+                </div>
+              )}
           </div>
+
+          {/* Tendenza: la variazione scritta a sinistra, la sua forma a destra. */}
+          {change && (
+            <div className={cn('mt-3 flex items-center justify-between gap-3', isList && 'sm:hidden')}>
+              <TrendLabel change={change} />
+              <PriceSparkline points={trend ?? []} />
+            </div>
+          )}
 
           {(product.last_checked_at || product.monitoring_until) && (
             <p className={cn('mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-3 text-label text-subtle', isList && 'sm:hidden')}>
@@ -476,11 +677,13 @@ function ProductCard({ product, viewMode, onDelete }: { product: Product; viewMo
               {product.monitoring_until && <span>Fino al: {formatDate(product.monitoring_until)}</span>}
             </p>
           )}
-          {isList && (product.last_checked_at || product.monitoring_until) && (
-            <p className="hidden shrink-0 flex-col gap-1 text-label text-subtle sm:flex">
+          {isList && (change || product.last_checked_at || product.monitoring_until) && (
+            <div className="hidden w-48 shrink-0 flex-col gap-1 text-label text-subtle sm:flex">
+              {change && <PriceSparkline points={trend ?? []} className="mb-1" />}
+              {change && <TrendLabel change={change} />}
               {product.last_checked_at && <span>Ultimo controllo: {formatDate(product.last_checked_at)}</span>}
               {product.monitoring_until && <span>Fino al: {formatDate(product.monitoring_until)}</span>}
-            </p>
+            </div>
           )}
         </div>
       </Link>
@@ -493,8 +696,10 @@ function ProductCard({ product, viewMode, onDelete }: { product: Product; viewMo
         title="Elimina"
         className={cn(
           'absolute top-3 right-3 z-10 text-muted-foreground hover:border-bad hover:text-bad',
-          // Su desktop compare al passaggio; sul touch resta sempre visibile.
+          // Su desktop compare al passaggio; sul touch resta sempre visibile e
+          // cresce a 40px, perché lì si preme con un dito e non con un puntatore.
           '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100',
+          '[@media(hover:none)]:h-10 [@media(hover:none)]:w-10',
           'transition-[opacity,transform,color,border-color] duration-150',
           isList && 'top-auto bottom-3',
         )}
@@ -514,7 +719,10 @@ function ProductSkeleton({ viewMode }: { viewMode: ViewMode }) {
         <div className="h-5 w-24 animate-pulse rounded-full bg-soft" />
         <div className="h-4 w-full animate-pulse rounded bg-soft" />
         <div className="h-4 w-2/3 animate-pulse rounded bg-soft" />
-        <div className="h-7 w-28 animate-pulse rounded bg-soft" />
+        <div className="flex items-end justify-between">
+          <div className="h-7 w-28 animate-pulse rounded bg-soft" />
+          <div className="h-8 w-[120px] animate-pulse rounded bg-soft" />
+        </div>
       </div>
     </Card>
   )

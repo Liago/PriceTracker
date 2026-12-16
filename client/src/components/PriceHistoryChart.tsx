@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { motion } from 'motion/react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, TableProperties } from 'lucide-react'
 import {
-  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+  LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine, ReferenceDot,
 } from 'recharts'
 import type { PricePoint } from '../lib/types'
 import { useTheme } from '../context/ThemeContext'
@@ -101,6 +101,15 @@ const fullDate = new Intl.DateTimeFormat(undefined, {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
 })
 
+/** Il passo "tondo" più vicino: 1, 2, 2.5 o 5 per una potenza di dieci. */
+function niceStep(raw: number): number {
+  if (!(raw > 0)) return 1
+  const power = 10 ** Math.floor(Math.log10(raw))
+  const fraction = raw / power
+  const nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10
+  return nice * power
+}
+
 /** Riporta una finestra dentro i limiti dei dati senza cambiarne l'ampiezza. */
 function clampWindow({ start, end }: Window, bounds: Window): Window {
   const span = end - start
@@ -116,9 +125,14 @@ interface Props {
   /** Ordinato per tempo. */
   history?: PricePoint[]
   currency?: string
+  /** Il prezzo obiettivo dell'utente, disegnato come soglia. */
+  targetPrice?: number | null
 }
 
-export default function PriceHistoryChart({ history = [], currency = '' }: Props) {
+/** Quante variazioni mostra la tabella prima di dire "e altre N". */
+const TABLE_MAX_ROWS = 50
+
+export default function PriceHistoryChart({ history = [], currency = '', targetPrice = null }: Props) {
   const { resolved } = useTheme()
   const colors = PALETTE[resolved]
   const [presetId, setPresetId] = useState('30d')
@@ -236,8 +250,43 @@ export default function PriceHistoryChart({ history = [], currency = '' }: Props
   const stats = useMemo(() => {
     if (visible.length === 0) return null
     const prices = visible.map((p) => p.price)
-    return { min: Math.min(...prices), max: Math.max(...prices), count: visible.length }
+    const min = Math.min(...prices)
+    // Il primo punto al minimo: è lì che si etichetta "minimo", una volta sola.
+    const minPoint = visible.find((p) => p.price === min) ?? visible[0]
+    return { min, max: Math.max(...prices), count: visible.length, minPoint }
   }, [visible])
+
+  /**
+   * La soglia obiettivo entra nella scala solo se è vicina ai dati.
+   *
+   * Un obiettivo a 50 su una serie fra 120 e 130 trascinerebbe l'asse fino a
+   * 50 e appiattirebbe la curva: in quel caso la soglia resta fuori, e la
+   * distanza si legge nel riepilogo sopra il grafico.
+   */
+  const targetInView = useMemo(() => {
+    if (targetPrice === null || !stats) return false
+    const range = Math.max(stats.max - stats.min, stats.max * 0.05)
+    return targetPrice >= stats.min - range && targetPrice <= stats.max + range
+  }, [targetPrice, stats])
+
+  /**
+   * Le variazioni, per la vista tabella: solo le letture in cui il prezzo è
+   * cambiato. Trecento righe identiche non sono un'alternativa accessibile al
+   * grafico, sono un muro.
+   */
+  const changes = useMemo(() => {
+    const rows: { timestamp: number; price: number; delta: number | null }[] = []
+    let previous: number | null = null
+    for (const point of visible) {
+      if (previous === null || point.price !== previous) {
+        rows.push({ timestamp: point.timestamp, price: point.price, delta: previous === null ? null : point.price - previous })
+      }
+      previous = point.price
+    }
+    return rows.reverse() // le più recenti prima
+  }, [visible])
+
+  const [showTable, setShowTable] = useState(false)
 
   /**
    * L'asse verticale si stringe sui dati della finestra.
@@ -248,11 +297,19 @@ export default function PriceHistoryChart({ history = [], currency = '' }: Props
    * del 5% sopra e sotto tiene la curva staccata dai bordi senza inventare
    * spazio vuoto.
    */
-  const priceDomain = useMemo<[number | string, number | string]>(() => {
-    if (!stats) return ['auto', 'auto']
-    const padding = Math.max((stats.max - stats.min) * 0.05, 1)
-    return [Math.max(stats.min - padding, 0), stats.max + padding]
-  }, [stats])
+  const { priceDomain, priceTicks } = useMemo(() => {
+    if (!stats) return { priceDomain: ['auto', 'auto'] as [number | string, number | string], priceTicks: undefined }
+    const low = targetInView && targetPrice !== null ? Math.min(stats.min, targetPrice) : stats.min
+    const high = targetInView && targetPrice !== null ? Math.max(stats.max, targetPrice) : stats.max
+    const padding = Math.max((high - low) * 0.08, 1)
+    // Tacche "tonde" (1, 2, 5 × 10^n): 350, 375, 400 si leggono, 344, 369, 394 no.
+    const step = niceStep((high - low + padding * 2) / 4)
+    const start = Math.max(Math.floor((low - padding) / step) * step, 0)
+    const end = Math.ceil((high + padding) / step) * step
+    const ticks: number[] = []
+    for (let t = start; t <= end + step / 2; t += step) ticks.push(Number(t.toFixed(6)))
+    return { priceDomain: [start, end] as [number | string, number | string], priceTicks: ticks }
+  }, [stats, targetInView, targetPrice])
 
   if (history.length === 0) {
     return (
@@ -325,6 +382,7 @@ export default function PriceHistoryChart({ history = [], currency = '' }: Props
         {stats && (
           <span className="text-subtle tabular-nums">
             {stats.count} letture · min {currency} {stats.min.toFixed(2)} · max {currency} {stats.max.toFixed(2)}
+            {targetPrice !== null && !targetInView && ` · obiettivo ${currency} ${targetPrice.toFixed(2)}`}
           </span>
         )}
       </div>
@@ -369,11 +427,13 @@ export default function PriceHistoryChart({ history = [], currency = '' }: Props
                 tick={{ fill: colors.axis, fontSize: 13 }}
                 width={56}
                 domain={priceDomain}
+                ticks={priceTicks}
+                interval={0}
                 // Solo il numero: la valuta e' gia' scritta sopra il grafico e
                 // nel tooltip. Ripeterla su ogni tacca allarga l'asse, manda a
                 // capo l'etichetta e non aggiunge nulla - l'unita' di una scala
                 // si dichiara una volta.
-                tickFormatter={(value: number) => Math.round(value).toLocaleString()}
+                tickFormatter={(value: number) => (Number.isInteger(value) ? value : value.toFixed(2)).toLocaleString()}
               />
               <Tooltip
                 cursor={{ stroke: colors.axis, strokeWidth: 1 }}
@@ -390,8 +450,45 @@ export default function PriceHistoryChart({ history = [], currency = '' }: Props
                 labelStyle={{ color: colors.axis, fontSize: 13, marginBottom: 4 }}
                 itemStyle={{ color: colors.text, fontWeight: 600, fontSize: 16 }}
               />
+              {targetInView && targetPrice !== null && (
+                // Tratteggiata di proposito: è una soglia, non un dato.
+                <ReferenceLine
+                  y={targetPrice}
+                  stroke={colors.axis}
+                  strokeDasharray="4 4"
+                  strokeWidth={1}
+                  ifOverflow="extendDomain"
+                  label={{ value: `Obiettivo ${currency} ${targetPrice.toFixed(2)}`, position: 'insideTopLeft', fill: colors.axis, fontSize: 12 }}
+                />
+              )}
+              {stats && stats.max > stats.min && (
+                <ReferenceDot
+                  x={stats.minPoint.timestamp}
+                  y={stats.min}
+                  r={0}
+                  // Sotto la linea, ancorata verso l'interno del grafico: un punto
+                  // al bordo sinistro non deve mandare l'etichetta sopra l'asse.
+                  label={({ viewBox }: { viewBox?: { x?: number; y?: number } }) => {
+                    const leftHalf = stats.minPoint.timestamp - view.start < span / 2
+                    return (
+                      <text
+                        x={(viewBox?.x ?? 0) + (leftHalf ? 6 : -6)}
+                        y={(viewBox?.y ?? 0) + 18}
+                        textAnchor={leftHalf ? 'start' : 'end'}
+                        fill={colors.text}
+                        fontSize={12}
+                      >
+                        {`min ${stats.min.toFixed(2)}`}
+                      </text>
+                    )
+                  }}
+                />
+              )}
               <Line
-                type="monotone"
+                // A gradini: fra due letture il prezzo resta quello. La curva
+                // "monotone" di prima inventava prezzi intermedi e, ai cambi
+                // bruschi, li anticipava come se il calo fosse graduale.
+                type="stepAfter"
                 dataKey="price"
                 stroke={colors.series}
                 strokeWidth={2}
@@ -406,10 +503,48 @@ export default function PriceHistoryChart({ history = [], currency = '' }: Props
         )}
       </div>
 
-      {canPan && (
-        <p className="mt-3 text-label text-subtle">
-          Trascina il grafico per scorrere, o usa le frecce della tastiera dopo averlo selezionato.
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-label text-subtle">
+          {canPan ? 'Trascina il grafico per scorrere, o usa le frecce della tastiera dopo averlo selezionato.' : '\u00a0'}
         </p>
+        {changes.length > 0 && (
+          <Button variant="ghost" size="sm" onClick={() => setShowTable((v) => !v)} aria-expanded={showTable} aria-controls="price-changes-table">
+            <TableProperties size={15} aria-hidden="true" />
+            {showTable ? 'Nascondi tabella' : 'Mostra come tabella'}
+          </Button>
+        )}
+      </div>
+
+      {/* L'alternativa al grafico: ogni valore leggibile senza passare il mouse. */}
+      {showTable && (
+        <div id="price-changes-table" className="mt-3 max-h-80 overflow-auto rounded-[10px] border border-border">
+          <table className="w-full text-left text-label tabular-nums">
+            <caption className="sr-only">Variazioni di prezzo nel periodo mostrato, dalla più recente</caption>
+            <thead className="sticky top-0 bg-soft text-muted-foreground">
+              <tr>
+                <th scope="col" className="px-3 py-2 font-medium">Data</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">Prezzo</th>
+                <th scope="col" className="px-3 py-2 text-right font-medium">Variazione</th>
+              </tr>
+            </thead>
+            <tbody>
+              {changes.slice(0, TABLE_MAX_ROWS).map((row) => (
+                <tr key={row.timestamp} className="border-t border-border">
+                  <td className="px-3 py-2 text-muted-foreground">{fullDate.format(new Date(row.timestamp))}</td>
+                  <td className="px-3 py-2 text-right text-foreground">{currency} {row.price.toFixed(2)}</td>
+                  <td className={cn('px-3 py-2 text-right', row.delta === null ? 'text-subtle' : row.delta < 0 ? 'text-good' : 'text-bad')}>
+                    {row.delta === null ? 'prima lettura' : `${row.delta < 0 ? '−' : '+'}${Math.abs(row.delta).toFixed(2)}`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {changes.length > TABLE_MAX_ROWS && (
+            <p className="border-t border-border px-3 py-2 text-label text-subtle">
+              E altre {changes.length - TABLE_MAX_ROWS} variazioni: restringi il periodo per vederle.
+            </p>
+          )}
+        </div>
       )}
     </div>
   )

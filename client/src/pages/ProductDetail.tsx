@@ -422,7 +422,7 @@ export default function ProductDetail() {
             <CardTitle>Storico prezzi</CardTitle>
           </CardHeader>
           <CardContent>
-            <PriceHistoryChart history={priceHistory} currency={currency} />
+            <PriceHistoryChart history={priceHistory} currency={currency} targetPrice={toNumber(product.target_price)} />
           </CardContent>
         </Card>
       </BlurFade>
