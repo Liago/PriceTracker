@@ -43,7 +43,16 @@ Un'unica famiglia: **Archivo** (Google Fonts, variabile su peso e larghezza). La
 - Accanto al marchio va il nome in `.wordmark`, scritto «PriceTracker» tutto attaccato.
 - Il marchio non va ruotato né sfumato. Sul giallo va solo nella versione inchiostro, come nell'icona dell'app: mai il cartellino giallo su fondo giallo.
 - Icona iOS (`ios/PriceTracker/Assets.xcassets/AppIcon.appiconset`): stessa geometria su fondo giallo offerta, con il cartellino inchiostro largo circa il 62% del lato. Le varianti di iOS 18 seguono il marchio web: nella **scura** il cartellino è giallo con la linea inchiostro su fondo trasparente, nella **tinta** è bianco con la linea grigio scuro, e iOS applica il colore scelto dall'utente. `AppLogo` usa la variante chiara.
-- L'accento dell'app iOS (`AccentColor`) resta per ora quello precedente: l'interfaccia nativa non è ancora stata allineata al tema Cartellino.
+
+## App iOS
+
+L'app nativa segue le stesse regole, con gli strumenti di iOS (`ios/PriceTracker/DesignSystem/Theme.swift`).
+
+- **Colori** nel catalogo asset: `AccentColor` è inchiostro nel chiaro e giallo nello scuro, `OnAccent` è il testo che ci va sopra, `Offer` e `OnOffer` sono il giallo offerta e il suo testo. Verde, rosso e arancio restano i colori di sistema.
+- **Bottoni pieni** (`.borderedProminent`): l'etichetta usa sempre `Theme.onAccent`. iOS la scriverebbe in bianco, che sul giallo dello scuro non si legge.
+- **Tipografia**: SF Pro con lo stesso sistema di larghezze del web. `Font.price` (condensato e grassetto) per i prezzi, `Font.display` (espanso) per i titoli. Segue il Dynamic Type e non richiede font da includere.
+- **Risparmi**: `OfferTag` e `StatusBadge(filled: true)` per l'obiettivo raggiunto; `PriceChangeLabel` mette i ribassi su cartellino giallo e i rialzi in rosso senza fondo.
+- **Raggi**: `Theme.cornerRadius` 12, `smallCornerRadius` 8, `tagCornerRadius` 5.
 
 ## Forme
 

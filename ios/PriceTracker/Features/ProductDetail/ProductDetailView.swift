@@ -143,17 +143,16 @@ struct ProductDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Text(product.storeName)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(.secondary)
                 if let brand = product.brand, brand.caseInsensitiveCompare(product.storeName) != .orderedSame {
                     Text("·").foregroundStyle(.tertiary)
                     Text(brand).foregroundStyle(.secondary)
                 }
             }
             .font(.caption.weight(.semibold))
-            .textCase(.uppercase)
 
             Text(product.displayName)
-                .font(.title2.bold())
+                .font(.display(.title2))
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
 
@@ -324,8 +323,7 @@ private struct PriceCard: View {
                 .foregroundStyle(.secondary)
 
             Text(PriceFormatting.string(product.currentPrice, currency: product.currency))
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
-                .monospacedDigit()
+                .font(.price(.largeTitle))
                 .foregroundStyle(product.availability.isUnavailable ? .secondary : .primary)
                 .contentTransition(.numericText())
                 .animation(.snappy, value: product.currentPrice)
@@ -353,6 +351,7 @@ private struct PriceCard: View {
                 Button(action: openStore) {
                     Label("Vai al negozio", systemImage: "bag")
                         .font(.headline)
+                        .foregroundStyle(Theme.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 4)
                 }
@@ -371,10 +370,10 @@ private struct PriceCard: View {
         if !items.isEmpty {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
-                    ForEach(items) { StatusBadge(title: $0.title, systemImage: $0.symbol, tint: $0.tint) }
+                    ForEach(items) { StatusBadge(title: $0.title, systemImage: $0.symbol, tint: $0.tint, filled: $0.filled) }
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    ForEach(items) { StatusBadge(title: $0.title, systemImage: $0.symbol, tint: $0.tint) }
+                    ForEach(items) { StatusBadge(title: $0.title, systemImage: $0.symbol, tint: $0.tint, filled: $0.filled) }
                 }
             }
         }
@@ -384,13 +383,14 @@ private struct PriceCard: View {
         let title: String
         let symbol: String
         let tint: Color
+        var filled = false
         var id: String { title }
     }
 
     private var badgeItems: [BadgeItem] {
         var items: [BadgeItem] = []
         if product.reachedTarget {
-            items.append(BadgeItem(title: "Obiettivo raggiunto", symbol: "checkmark.seal.fill", tint: Theme.positive))
+            items.append(BadgeItem(title: "Obiettivo raggiunto", symbol: "target", tint: Theme.offer, filled: true))
         }
         if let label = product.availability.label {
             items.append(BadgeItem(title: label, symbol: product.availability.isUnavailable ? "cart.badge.minus" : "shippingbox", tint: Theme.warning))
@@ -457,12 +457,11 @@ private struct AlertCard: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Text(PriceFormatting.string(target, currency: product.currency))
-                            .font(.title3.bold())
-                            .monospacedDigit()
+                            .font(.price(.title3))
                     }
                     Spacer()
                     if product.reachedTarget {
-                        StatusBadge(title: "Raggiunto", systemImage: "checkmark.seal.fill", tint: Theme.positive)
+                        StatusBadge(title: "Raggiunto", systemImage: "target", tint: Theme.offer, filled: true)
                     } else if let distance = product.distanceToTarget {
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("Mancano")
@@ -477,7 +476,7 @@ private struct AlertCard: View {
                 }
                 if let progress {
                     ProgressView(value: progress)
-                        .tint(product.reachedTarget ? Theme.positive : Color.accentColor)
+                        .tint(product.reachedTarget ? Theme.offer : Color.accentColor)
                         .accessibilityLabel("Vicinanza all'obiettivo")
                         .accessibilityValue(progress.formatted(.percent.precision(.fractionLength(0))))
                 }

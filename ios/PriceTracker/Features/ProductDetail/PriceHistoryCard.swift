@@ -68,8 +68,7 @@ struct PriceHistoryCard: View {
         VStack(alignment: .leading, spacing: 2) {
             if let selected {
                 Text(PriceFormatting.string(selected.price, currency: currency))
-                    .font(.title3.bold())
-                    .monospacedDigit()
+                    .font(.price(.title3))
                 Text(selected.id == "now" ? "Oggi" : DateFormatting.dayAndTime(selected.date))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -88,7 +87,7 @@ struct PriceHistoryCard: View {
     private func chart(points: [PricePoint], selected: PricePoint?) -> some View {
         let domain = Self.domain(for: points, target: targetPrice?.asDouble)
         let gradient = LinearGradient(
-            colors: [Color.accentColor.opacity(0.32), Color.accentColor.opacity(0.02)],
+            colors: [Color.accentColor.opacity(0.14), Color.accentColor.opacity(0)],
             startPoint: .top,
             endPoint: .bottom
         )
@@ -113,13 +112,15 @@ struct PriceHistoryCard: View {
             }
 
             if let target = targetPrice?.asDouble, domain.contains(target) {
+                // Tratteggiata e grigia, come sul web: è una soglia, non un dato.
                 RuleMark(y: .value("Obiettivo", target))
-                    .foregroundStyle(Theme.positive.opacity(0.85))
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    .foregroundStyle(Color.secondary)
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                     .annotation(position: .top, alignment: .leading, spacing: 2) {
-                        Text("Obiettivo")
+                        Text("Obiettivo \(PriceFormatting.string(targetPrice, currency: currency))")
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Theme.positive)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
                     }
             }
 
@@ -139,7 +140,7 @@ struct PriceHistoryCard: View {
         .chartXSelection(value: $selectedDate)
         .chartYAxis {
             AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3]))
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
                 AxisValueLabel {
                     if let amount = value.as(Double.self) {
                         Text(axisLabel(amount))
@@ -184,14 +185,14 @@ struct PriceHistoryCard: View {
 
     private func stats(_ summary: PriceSummary) -> some View {
         HStack(spacing: 0) {
-            StatCell(title: "Minimo", value: PriceFormatting.string(summary.minimum.price, currency: currency), tint: Theme.positive)
+            StatCell(title: "Minimo", value: PriceFormatting.string(summary.minimum.price, currency: currency), tint: .primary)
             Divider().frame(height: 32)
             StatCell(title: "Medio", value: PriceFormatting.string(summary.average, currency: currency), tint: .primary)
             Divider().frame(height: 32)
-            StatCell(title: "Massimo", value: PriceFormatting.string(summary.maximum.price, currency: currency), tint: Theme.negative)
+            StatCell(title: "Massimo", value: PriceFormatting.string(summary.maximum.price, currency: currency), tint: .primary)
         }
         .padding(.vertical, 10)
-        .background(Color(.tertiarySystemFill).opacity(0.5), in: .rect(cornerRadius: 14, style: .continuous))
+        .background(Color(.tertiarySystemFill).opacity(0.5), in: .rect(cornerRadius: Theme.smallCornerRadius, style: .continuous))
     }
 }
 
@@ -206,8 +207,7 @@ private struct StatCell: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Text(value)
-                .font(.subheadline.weight(.semibold))
-                .monospacedDigit()
+                .font(.price(.headline))
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

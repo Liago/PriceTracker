@@ -60,12 +60,9 @@ struct SettingsView: View {
                 HStack(spacing: 14) {
                     Text(initials)
                         .font(.title2.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.onAccent)
                         .frame(width: 56, height: 56)
-                        .background(
-                            LinearGradient(colors: [Color.accentColor, Color.accentColor.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                            in: .circle
-                        )
+                        .background(Color.accentColor, in: .circle)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(session.email ?? "Account")

@@ -78,6 +78,7 @@ struct ProductsView: View {
                     } label: {
                         Label("Aggiungi prodotto", systemImage: "plus")
                             .padding(.horizontal, 4)
+                            .foregroundStyle(Theme.onAccent)
                     }
                     .buttonStyle(.borderedProminent)
                     .buttonBorderShape(.capsule)
@@ -293,13 +294,12 @@ private struct FilterTile: View {
                 HStack(alignment: .top) {
                     Image(systemName: filter.symbol)
                         .font(.callout.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.symbolColor(for: filter))
                         .frame(width: 32, height: 32)
                         .background(tint, in: .circle)
                     Spacer()
                     Text(count, format: .number)
-                        .font(.title2.bold())
-                        .monospacedDigit()
+                        .font(.price(.title))
                         .contentTransition(.numericText(value: Double(count)))
                 }
                 Text(filter.title)
@@ -312,13 +312,13 @@ private struct FilterTile: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 isSelected ? AnyShapeStyle(tint.opacity(0.16)) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)),
-                in: .rect(cornerRadius: 16, style: .continuous)
+                in: .rect(cornerRadius: Theme.cornerRadius, style: .continuous)
             )
             .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
                     .strokeBorder(isSelected ? tint : .clear, lineWidth: 2)
             }
-            .contentShape(.rect(cornerRadius: 16, style: .continuous))
+            .contentShape(.rect(cornerRadius: Theme.cornerRadius, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(filter.title): \(count)")
@@ -352,9 +352,7 @@ struct ProductRow: View {
                 .foregroundStyle(.secondary)
 
                 if product.reachedTarget {
-                    Label("Obiettivo raggiunto", systemImage: "checkmark.seal.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.positive)
+                    OfferTag(title: "Obiettivo raggiunto", systemImage: "target")
                 } else if let availability = product.availability.label {
                     Text(availability)
                         .font(.caption.weight(.semibold))
@@ -366,14 +364,13 @@ struct ProductRow: View {
 
             VStack(alignment: .trailing, spacing: 4) {
                 Text(PriceFormatting.string(product.currentPrice, currency: product.currency))
-                    .font(.headline)
-                    .monospacedDigit()
+                    .font(.price(.title3))
                     .foregroundStyle(product.availability.isUnavailable ? .secondary : .primary)
                 if let target = product.targetPrice {
                     Label(PriceFormatting.string(target, currency: product.currency), systemImage: "target")
                         .font(.caption2)
                         .monospacedDigit()
-                        .foregroundStyle(product.reachedTarget ? Theme.positive : Color.secondary)
+                        .foregroundStyle(product.reachedTarget ? Color.primary : Color.secondary)
                         .accessibilityLabel("Obiettivo \(PriceFormatting.string(target, currency: product.currency))")
                 }
             }
@@ -455,13 +452,11 @@ private struct ProductPreviewCard: View {
                 Text(product.storeName)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
                 Text(product.displayName)
                     .font(.headline)
                     .lineLimit(3)
                 Text(PriceFormatting.string(product.currentPrice, currency: product.currency))
-                    .font(.title2.bold())
-                    .monospacedDigit()
+                    .font(.price(.title))
             }
             .padding([.horizontal, .bottom], 16)
         }

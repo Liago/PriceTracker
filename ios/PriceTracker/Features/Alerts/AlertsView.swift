@@ -163,14 +163,16 @@ private struct AlertRow: View {
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                     Text(PriceFormatting.string(alert.newPrice, currency: alert.product?.currency))
-                        .fontWeight(.semibold)
+                        .font(.price(.subheadline))
                     if let ratio = alert.changeRatio {
-                        Text(PriceFormatting.percent(ratio))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(alert.isDrop ? Theme.positive : Theme.negative)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background((alert.isDrop ? Theme.positive : Theme.negative).opacity(0.14), in: .capsule)
+                        // Ribasso: cartellino giallo. Rialzo: testo rosso, senza fondo.
+                        if alert.isDrop {
+                            OfferTag(title: PriceFormatting.percent(ratio))
+                        } else {
+                            Text(PriceFormatting.percent(ratio))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Theme.negative)
+                        }
                     }
                 }
                 .font(.subheadline)

@@ -71,10 +71,10 @@ struct AuthView: View {
                 .scaledToFill()
                 .frame(width: 92, height: 92)
                 .clipShape(.rect(cornerRadius: 22, style: .continuous))
-                .shadow(color: .black.opacity(0.18), radius: 14, y: 6)
+                .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
                 .accessibilityHidden(true)
             Text("PriceTracker")
-                .font(.largeTitle.bold())
+                .font(.system(.largeTitle, weight: .bold).width(.expanded))
             Text("Segui i prezzi dei prodotti che ti interessano e scopri quando è il momento giusto per comprare.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -144,6 +144,8 @@ struct AuthView: View {
                 if isWorking { ProgressView() }
             }
             .font(.headline)
+            .foregroundStyle(Theme.onAccent)
+            .tint(Theme.onAccent)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
         }
@@ -156,8 +158,8 @@ struct AuthView: View {
     private var features: some View {
         VStack(alignment: .leading, spacing: 18) {
             FeatureRow(symbol: "chart.line.downtrend.xyaxis", tint: .accentColor, title: "Storico dei prezzi", text: "Ogni lettura viene salvata: vedi come cambia il prezzo nel tempo.")
-            FeatureRow(symbol: "bell.badge.fill", tint: .orange, title: "Avvisi di prezzo", text: "Imposta un obiettivo e ricevi una notifica quando il prezzo scende.")
-            FeatureRow(symbol: "storefront.fill", tint: .blue, title: "Qualsiasi negozio", text: "Incolla il link di un prodotto da quasi ogni negozio online.")
+            FeatureRow(symbol: "bell.badge.fill", tint: .accentColor, title: "Avvisi di prezzo", text: "Imposta un obiettivo e ricevi una notifica quando il prezzo scende.")
+            FeatureRow(symbol: "storefront.fill", tint: .accentColor, title: "Qualsiasi negozio", text: "Incolla il link di un prodotto da quasi ogni negozio online.")
         }
         .padding(.top, 8)
         .transition(.opacity)
