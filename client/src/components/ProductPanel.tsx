@@ -135,7 +135,8 @@ export default function ProductPanel({ product, trend, onClose, onDelete, onUpda
               onChange={(e) => setTargetInput(e.target.value)}
               aria-invalid={inputInvalid || undefined}
               aria-describedby={inputInvalid ? 'panel-target-error' : undefined}
-              className={currency ? 'pl-8' : undefined}
+              // Lo spazio a sinistra segue la valuta: "€" e "EUR" non sono larghi uguali.
+              style={currency ? { paddingLeft: `calc(${currency.length}ch + 1.25rem)` } : undefined}
             />
           </div>
           <Button type="submit" variant="main" disabled={saving || inputInvalid || unchanged}>
