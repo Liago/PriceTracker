@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PriceTracker, nuova dashboard (mock)</title>
+<meta name="description" content="Mock della nuova dashboard di PriceTracker: il registro dei prezzi seguiti, con la distanza dall’obiettivo e il dettaglio della riga scelta.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
+<style>
+/* Hallmark · v2.0.0 · shape: app screen · genre: modern-minimal · theme: Cartellino (project brand, docs/brand-guidelines.md) · screen: the price ledger, a table with an inline add row and a detail panel · signature: the distance-to-target column, yellow tag once the price is under · states: loading, empty, error, full · contrast: pass */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: H, the panel competes with the table at 1280; the panel drops below 75rem and the table keeps the width */
+/* Hallmark · waive 49b · a.row-link clamped at two lines · i nomi dei prodotti arrivano dal negozio: si accorciano solo perdendo il prodotto, quindi al massimo due righe */
+
+:root {
+  --bg: #ffffff;
+  --soft: #f2f3f5;
+  --card: #ffffff;
+  --ink: #1a1f2b;
+  --text: #1a1f2b;
+  --text-2: #545b69;
+  --text-3: #646b78;
+  --line: #dfe1e6;
+  --field-edge: #747a86;
+  --row-hover: #f7f8f9;
+  --row-selected: #f2f3f5;
+  --offer: #ffd23f;
+  --on-offer: #1a1f2b;
+  --accent: #1a1f2b;
+  --on-accent: #ffffff;
+  --bad: #c8102e;
+  --bad-bg: rgba(200, 16, 46, 0.09);
+  --watch: #9a4a00;
+  --watch-bg: rgba(234, 108, 0, 0.13);
+  --series: #1a1f2b;
+  --grid: #eceef1;
+  --axis: #646b78;
+  --skeleton: #eceef1;
+  --mark-tag: #1a1f2b;
+  --mark-line: #ffd23f;
+  --font: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-micro: 120ms;
+  --dur-short: 200ms;
+  --r-lg: 12px;
+  --r-md: 8px;
+  --r-sm: 4px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111318;
+    --soft: #0b0d11;
+    --card: #191c22;
+    --text: #eef0f3;
+    --text-2: #a3a9b5;
+    --text-3: #8a909c;
+    --line: #2b2f37;
+    --field-edge: #6e7480;
+    --row-hover: #1d2027;
+    --row-selected: #22262e;
+    --accent: #ffd23f;
+    --on-accent: #1a1f2b;
+    --bad: #ff6b7d;
+    --bad-bg: rgba(255, 107, 125, 0.12);
+    --watch: #ffa04d;
+    --watch-bg: rgba(255, 160, 77, 0.13);
+    --series: #ffd23f;
+    --grid: #262a32;
+    --axis: #8a909c;
+    --skeleton: #262a32;
+    --mark-tag: #ffd23f;
+    --mark-line: #1a1f2b;
+    color-scheme: dark;
+  }
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 var(--text-md) / 1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: var(--space-4);
+  top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  transform: translateY(-200%);
+}
+.skip:focus-visible {
+  transform: none;
+}
+
+a,
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ic {
+  flex: none;
+}
+
+/* La barra in alto: marchio, ricerca, avvisi. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.bar-inner,
+.page {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+}
+.bar-inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 60px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-decoration: none;
+  border-radius: var(--r-md);
+}
+.mark-tag,
+.empty-tag {
+  fill: var(--mark-tag);
+}
+.empty-tag {
+  fill: var(--line);
+}
+.mark-hole {
+  fill: var(--bg);
+}
+.mark-line {
+  stroke: var(--mark-line);
+}
+.wordmark {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-stretch: 115%;
+  letter-spacing: -0.02em;
+}
+.search {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+}
+.search-ic,
+.add-ic {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-3);
+  pointer-events: none;
+}
+.field {
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--space-3) 0 var(--space-10);
+  border: 1px solid var(--field-edge);
+  border-radius: var(--r-md);
+  background: var(--card);
+  transition: border-color var(--dur-micro) ease-out;
+}
+.field::placeholder {
+  color: var(--text-3);
+}
+.field:hover {
+  border-color: var(--text-2);
+}
+.field:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.field:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: var(--soft);
+}
+.bar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+.btn-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-md);
+  color: var(--text-2);
+  transition: background-color var(--dur-micro) ease-out, color var(--dur-micro) ease-out;
+}
+.btn-icon:hover {
+  background: var(--soft);
+  color: var(--text);
+}
+.btn-icon:active {
+  transform: scale(0.96);
+}
+.count {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--space-1);
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: var(--space-2);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* Bottoni */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-micro) ease-out;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-main {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.btn-main:hover {
+  background: color-mix(in srgb, var(--accent) 86%, var(--bg));
+}
+.btn-quiet {
+  background: var(--card);
+  border-color: var(--line);
+}
+.btn-quiet:hover {
+  background: var(--soft);
+}
+
+/* Pagina */
+.page {
+  padding-block: var(--space-8) var(--space-12);
+}
+
+/* Aggiunta in riga, al posto della finestra modale. */
+.add {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--soft);
+}
+.add-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.add-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.add-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  margin-top: var(--space-10);
+}
+.title {
+  text-wrap: balance;
+  font-size: var(--text-3xl);
+  line-height: 1.1;
+  font-weight: 600;
+  font-stretch: 112%;
+  letter-spacing: -0.015em;
+}
+.meta {
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+
+/* Filtri: schede con il loro conteggio, lo stato nell'URL. */
+.tabs {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-5);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 44px;
+  padding: 0 var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  white-space: nowrap;
+  text-decoration: none;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  box-shadow: inset 0 -2px 0 transparent;
+  transition: color var(--dur-micro) ease-out, box-shadow var(--dur-short) ease-out;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tab.is-current {
+  color: var(--text);
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+.tab-n {
+  min-width: 22px;
+  padding: 0 var(--space-1);
+  border-radius: var(--r-sm);
+  background: var(--soft);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Area di lavoro: il registro e, accanto, il dettaglio della riga scelta. */
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  align-items: start;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+.work.no-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+}
+
+/* Il registro dei cartellini */
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+.ledger th,
+.ledger td {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+.ledger tbody tr:last-child td {
+  border-bottom: 0;
+}
+.ledger thead th {
+  height: 40px;
+  padding-block: 0;
+  background: var(--soft);
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.ledger .num {
+  text-align: right;
+}
+.sort {
+  text-decoration: none;
+  border-radius: var(--r-sm);
+}
+.sort:hover {
+  color: var(--text);
+}
+.sort.is-sorted {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.ledger tbody tr {
+  transition: background-color var(--dur-micro) ease-out;
+}
+.ledger tbody tr:hover {
+  background: var(--row-hover);
+}
+.ledger tbody tr.is-selected {
+  background: var(--row-selected);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.c-name {
+  min-width: 220px;
+}
+.row-link {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--r-sm);
+}
+.row-link:hover {
+  text-decoration: underline;
+}
+.store {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--soft);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.watch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  padding: 1px var(--space-2);
+  border-radius: var(--r-sm);
+  background: var(--watch-bg);
+  color: var(--watch);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+/* Le cifre: Archivo stretto e nero, tabellari. */
+.fig {
+  font-stretch: 75%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.fig-lg {
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+.fig-md {
+  font-size: var(--text-2xl);
+  line-height: 1;
+}
+.fig-xl {
+  font-size: 3rem;
+  line-height: 1;
+}
+.unit {
+  margin-right: 0.15em;
+  font-size: 0.6em;
+  font-stretch: 100%;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.muted {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-3);
+}
+
+/* La firma: il cartellino giallo, solo quando si risparmia. */
+.tag-offer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-sm);
+  background: var(--offer);
+  color: var(--on-offer);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tag-offer.small {
+  padding: 1px var(--space-2);
+  font-size: var(--text-xs);
+}
+.tag-offer.wide {
+  display: flex;
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+.tag-offer .fig {
+  font-size: 1.15em;
+}
+.gap {
+  display: grid;
+  gap: var(--space-1);
+  width: 132px;
+}
+.gap-text {
+  color: var(--text-2);
+}
+.gap-text .fig {
+  color: var(--text);
+  font-size: 1.1em;
+}
+.gap-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.gap-bar span {
+  display: block;
+  height: 100%;
+  background: var(--text-3);
+  transform-origin: left;
+}
+.up {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--bad);
+  font-weight: 600;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.down {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text);
+  font-weight: 600;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.set-target {
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: var(--r-sm);
+}
+.set-target:hover {
+  color: var(--text);
+}
+.trend-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.spark path {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.5;
+}
+.spark circle {
+  fill: var(--series);
+}
+.is-selected .spark path {
+  stroke: var(--series);
+}
+.spark-none {
+  display: inline-block;
+  width: 96px;
+}
+
+/* Pannello di dettaglio */
+.panel {
+  position: sticky;
+  top: 76px;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  color: var(--text);
+}
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.panel-title {
+  text-wrap: balance;
+  margin-top: var(--space-2);
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  font-weight: 600;
+  font-stretch: 112%;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.panel-price {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+.panel-target {
+  text-align: right;
+}
+.label {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+.chart {
+  margin-top: var(--space-6);
+}
+.chart-cap {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: var(--space-2);
+  overflow: visible;
+}
+.chart-svg .grid {
+  stroke: var(--grid);
+}
+.chart-svg .tick,
+.chart-svg .target-label {
+  fill: var(--axis);
+  font: 400 18px var(--font);
+}
+.chart-svg .target {
+  stroke: var(--axis);
+  stroke-dasharray: 4 4;
+}
+.chart-svg .line {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.chart-svg .end {
+  fill: var(--series);
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+.facts dt {
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+.facts dd {
+  font-weight: 400;
+}
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* Stati: caricamento, vuoto, errore */
+.sk {
+  display: block;
+  height: 12px;
+  border-radius: var(--r-sm);
+  background: var(--skeleton);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.num .sk {
+  margin-left: auto;
+}
+.sk-fig {
+  width: 64px;
+  height: 20px;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-6);
+  border: 1px dashed var(--line);
+  border-radius: var(--r-lg);
+  text-align: center;
+}
+.state-title {
+  text-wrap: balance;
+  margin-top: var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  font-stretch: 112%;
+}
+.state-text {
+  max-width: 46ch;
+  color: var(--text-2);
+}
+.state-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+.state-icon.bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.empty .btn {
+  margin-top: var(--space-2);
+}
+
+/* Selettore degli stati, solo per chi rivede il mock. */
+.states {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--card);
+  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--ink) 40%, transparent);
+  font-size: var(--text-xs);
+  color: var(--text-3);
+}
+.states a {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  text-decoration: none;
+}
+.states a:hover {
+  background: var(--soft);
+}
+.states a[aria-current] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (max-width: 75rem) {
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .panel {
+    position: static;
+  }
+}
+
+@media (max-width: 40rem) {
+  .bar-inner {
+    gap: var(--space-3);
+    padding-inline: var(--space-4);
+  }
+  .wordmark,
+  .search {
+    display: none;
+  }
+  .page {
+    padding-inline: var(--space-4);
+  }
+  .add-row {
+    flex-direction: column;
+  }
+  .states > span {
+    display: none;
+  }
+  /* Sul telefono ogni riga diventa una scheda: nome, poi prezzo e distanza. */
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .ledger tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--line);
+  }
+  .ledger tbody td {
+    padding: 0;
+    border: 0;
+  }
+  .ledger .c-name {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .ledger .c-store {
+    grid-column: 1;
+  }
+  .ledger .c-price {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: center;
+  }
+  .ledger .c-target {
+    display: none;
+  }
+  .ledger .c-dist,
+  .ledger .c-trend {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+  .btn:active,
+  .btn-icon:active {
+    transform: none;
+  }
+  .tab,
+  .btn,
+  .btn-icon,
+  .field,
+  .ledger tbody tr {
+    transition: none;
+  }
+}
+
+</style>
+</head>
+<body>
+  <a class="skip" href="#prodotti">Vai all’elenco</a>
+
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="brand" href="?" aria-label="PriceTracker, dashboard">
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M2.6 16 9.4 7.2A2 2 0 0 1 11 6.4h16.6a2 2 0 0 1 2 2v15.2a2 2 0 0 1-2 2H11a2 2 0 0 1-1.6-.8L2.6 16Z" class="mark-tag"/><circle cx="9.6" cy="16" r="2.1" class="mark-hole"/><path d="M14.5 11.5h4v4.5h4v4.5h3.5" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="mark-line"/></svg>
+        <span class="wordmark">PriceTracker</span>
+      </a>
+      <form class="search" role="search" action="">
+        <label for="q" class="sr-only">Cerca tra i prodotti</label>
+        <svg class="ic search-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" name="q" type="search" class="field" placeholder="Cerca tra i prodotti" autocomplete="off">
+      </form>
+      <nav class="bar-actions" aria-label="Account">
+        <a class="btn-icon" href="#" aria-label="Notifiche, 2 da leggere"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="count" aria-hidden="true">2</span></a>
+        <a class="btn-icon" href="#" aria-label="Impostazioni"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a>
+        <span class="avatar" aria-hidden="true">D</span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page" id="prodotti">
+    <form class="add" action="" data-endpoint="">
+      <label for="url" class="add-label">Segui un nuovo prodotto</label>
+      <div class="add-row">
+        <span class="add-field">
+          <svg class="ic add-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <input id="url" name="url" type="url" class="field" placeholder="Incolla il link della pagina prodotto" required>
+        </span>
+        <button class="btn btn-main" type="submit"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Segui</button>
+      </div>
+    </form>
+
+    <div class="head">
+      <h1 class="title">Prodotti</h1>
+      <p class="meta">Ultimo giro di controlli oggi alle 08:15</p>
+    </div>
+
+    <nav class="tabs" aria-label="Filtra i prodotti">
+      <a class="tab is-current" href="?filtro=tutti" aria-current="page">Tutti<span class="tab-n">6</span></a>
+      <a class="tab" href="?filtro=obiettivo">Sotto l’obiettivo<span class="tab-n">2</span></a>
+      <a class="tab" href="?filtro=calo">In calo<span class="tab-n">3</span></a>
+      <a class="tab" href="?filtro=salita">In salita<span class="tab-n">1</span></a>
+      <a class="tab" href="?filtro=verificare">Da verificare<span class="tab-n">1</span></a>
+    </nav>
+
+    <div class="work">
+      <!-- Stato pieno -->
+      <section class="region" data-state="full" aria-label="Elenco dei prodotti">
+        <div class="table-wrap">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th scope="col">Prodotto</th>
+              <th scope="col">Negozio</th>
+              <th scope="col" class="num"><a class="sort" href="?ordine=prezzo" aria-label="Ordina per prezzo">Prezzo</a></th>
+              <th scope="col" class="num">Obiettivo</th>
+              <th scope="col"><a class="sort is-sorted" href="?ordine=distanza" aria-sort="ascending">Distanza dall’obiettivo</a></th>
+              <th scope="col">Ultimi 30 giorni</th>
+            </tr>
+          </thead>
+          <tbody>
+          <tr class="is-selected" aria-selected="true">
+            <td class="c-name">
+              <a href="?prodotto=p0" class="row-link">Cuffie over-ear con cancellazione del rumore</a>
+              
+            </td>
+            <td class="c-store"><span class="store">amazon.it</span></td>
+            <td class="c-price num"><span class="fig fig-lg"><span class="unit">€</span>279.9</span></td>
+            <td class="c-target num"><span class="fig"><span class="unit">€</span>299</span></td>
+            <td class="c-dist"><span class="tag-offer"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Sotto di <span class="fig">€ 19.1</span></span></td>
+            <td class="c-trend"><span class="trend-cell"><svg class="spark" width="96" height="28" viewBox="0 0 96 28" aria-hidden="true"><path d="M3.0 9.8H3.8V9.8H4.5V9.8H5.3V9.8H6.0V9.8H6.8V9.8H7.5V9.8H8.3V9.8H9.0V9.8H9.8V9.8H10.5V9.8H11.3V9.8H12.0V3.0H12.8V3.0H13.5V3.0H14.3V3.0H15.0V3.0H15.8V3.0H16.5V3.0H17.3V3.0H18.0V3.0H18.8V3.0H19.5V3.0H20.3V3.0H21.0V3.0H21.8V3.0H22.5V3.0H23.3V3.0H24.0V3.0H24.8V3.0H25.5V3.0H26.3V3.0H27.0V3.0H27.8V3.0H28.5V3.0H29.3V3.0H30.0V3.0H30.8V3.0H31.5V3.0H32.3V3.0H33.0V3.0H33.8V3.0H34.5V3.0H35.3V3.0H36.0V3.0H36.8V3.0H37.5V3.0H38.3V3.0H39.0V3.0H39.8V3.0H40.5V3.0H41.3V3.0H42.0V3.0H42.8V3.0H43.5V3.0H44.3V3.0H45.0V3.0H45.8V3.0H46.5V3.0H47.3V3.0H48.0V3.0H48.8V3.0H49.5V3.0H50.3V3.0H51.0V3.0H51.8V3.0H52.5V3.0H53.3V3.0H54.0V3.0H54.7V3.0H55.5V3.0H56.3V3.0H57.0V25.0H57.7V25.0H58.5V25.0H59.3V25.0H60.0V25.0H60.8V25.0H61.5V25.0H62.3V25.0H63.0V25.0H63.8V25.0H64.5V25.0H65.3V25.0H66.0V25.0H66.8V25.0H67.5V25.0H68.3V25.0H69.0V25.0H69.8V25.0H70.5V25.0H71.3V25.0H72.0V25.0H72.8V25.0H73.5V25.0H74.3V25.0H75.0V25.0H75.8V25.0H76.5V25.0H77.3V25.0H78.0V25.0H78.8V25.0H79.5V25.0H80.3V25.0H81.0V25.0H81.8V25.0H82.5V25.0H83.3V25.0H84.0V25.0H84.8V25.0H85.5V25.0H86.3V25.0H87.0V25.0H87.8V25.0H88.5V25.0H89.3V25.0H90.0V25.0H90.8V25.0H91.5V25.0H92.3V25.0H93.0V25.0"/><circle cx="93.0" cy="25.0" r="2.4"/></svg><span class="down"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></svg>−8.3%</span></span></td>
+          </tr>
+          <tr>
+            <td class="c-name">
+              <a href="?prodotto=p1" class="row-link">Smartphone ricondizionato 128 GB</a>
+              
+            </td>
+            <td class="c-store"><span class="store">swappie.com</span></td>
+            <td class="c-price num"><span class="fig fig-lg"><span class="unit">€</span>539</span></td>
+            <td class="c-target num"><span class="fig"><span class="unit">€</span>500</span></td>
+            <td class="c-dist"><span class="gap"><span class="gap-text">mancano <span class="fig">€ 39</span></span><span class="gap-bar" aria-hidden="true"><span style="transform: scaleX(0.928)"></span></span></span></td>
+            <td class="c-trend"><span class="trend-cell"><svg class="spark" width="96" height="28" viewBox="0 0 96 28" aria-hidden="true"><path d="M3.0 3.0H3.8V3.0H4.5V3.0H5.3V3.0H6.0V3.0H6.8V3.0H7.5V3.0H8.3V3.0H9.0V3.0H9.8V3.0H10.5V3.0H11.3V3.0H12.0V3.0H12.8V3.0H13.5V3.0H14.3V3.0H15.0V3.0H15.8V3.0H16.5V3.0H17.3V3.0H18.0V3.0H18.8V3.0H19.5V3.0H20.3V3.0H21.0V3.0H21.8V3.0H22.5V3.0H23.3V3.0H24.0V3.0H24.8V3.0H25.5V3.0H26.3V3.0H27.0V3.0H27.8V3.0H28.5V3.0H29.3V3.0H30.0V3.0H30.8V3.0H31.5V3.0H32.3V3.0H33.0V3.0H33.8V3.0H34.5V3.0H35.3V3.0H36.0V3.0H36.8V3.0H37.5V3.0H38.3V3.0H39.0V25.0H39.8V25.0H40.5V25.0H41.3V25.0H42.0V25.0H42.8V25.0H43.5V25.0H44.3V25.0H45.0V25.0H45.8V25.0H46.5V25.0H47.3V25.0H48.0V25.0H48.8V25.0H49.5V25.0H50.3V25.0H51.0V25.0H51.8V25.0H52.5V25.0H53.3V25.0H54.0V25.0H54.7V25.0H55.5V25.0H56.3V25.0H57.0V25.0H57.7V25.0H58.5V25.0H59.3V25.0H60.0V25.0H60.8V25.0H61.5V25.0H62.3V25.0H63.0V25.0H63.8V25.0H64.5V25.0H65.3V25.0H66.0V25.0H66.8V25.0H67.5V25.0H68.3V25.0H69.0V25.0H69.8V25.0H70.5V25.0H71.3V25.0H72.0V25.0H72.8V25.0H73.5V25.0H74.3V25.0H75.0V25.0H75.8V25.0H76.5V25.0H77.3V25.0H78.0V25.0H78.8V25.0H79.5V25.0H80.3V25.0H81.0V25.0H81.8V25.0H82.5V25.0H83.3V25.0H84.0V25.0H84.8V25.0H85.5V25.0H86.3V25.0H87.0V25.0H87.8V25.0H88.5V25.0H89.3V25.0H90.0V25.0H90.8V25.0H91.5V25.0H92.3V25.0H93.0V25.0"/><circle cx="93.0" cy="25.0" r="2.4"/></svg><span class="down"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></svg>−5.7%</span></span></td>
+          </tr>
+          <tr>
+            <td class="c-name">
+              <a href="?prodotto=p2" class="row-link">Portatile 13 pollici ricondizionato</a>
+              
+            </td>
+            <td class="c-store"><span class="store">refurbed.it</span></td>
+            <td class="c-price num"><span class="fig fig-lg"><span class="unit">€</span>849</span></td>
+            <td class="c-target num"><span class="fig"><span class="unit">€</span>800</span></td>
+            <td class="c-dist"><span class="gap"><span class="gap-text">mancano <span class="fig">€ 49</span></span><span class="gap-bar" aria-hidden="true"><span style="transform: scaleX(0.942)"></span></span></span></td>
+            <td class="c-trend"><span class="trend-cell"><svg class="spark" width="96" height="28" viewBox="0 0 96 28" aria-hidden="true"><path d="M3.0 25.0H3.8V25.0H4.5V25.0H5.3V25.0H6.0V25.0H6.8V25.0H7.5V25.0H8.3V25.0H9.0V25.0H9.8V25.0H10.5V25.0H11.3V25.0H12.0V25.0H12.8V25.0H13.5V25.0H14.3V25.0H15.0V25.0H15.8V25.0H16.5V25.0H17.3V25.0H18.0V25.0H18.8V25.0H19.5V25.0H20.3V25.0H21.0V25.0H21.8V25.0H22.5V25.0H23.3V25.0H24.0V25.0H24.8V25.0H25.5V25.0H26.3V25.0H27.0V25.0H27.8V25.0H28.5V25.0H29.3V25.0H30.0V25.0H30.8V25.0H31.5V25.0H32.3V25.0H33.0V25.0H33.8V25.0H34.5V25.0H35.3V25.0H36.0V25.0H36.8V25.0H37.5V25.0H38.3V25.0H39.0V25.0H39.8V25.0H40.5V25.0H41.3V25.0H42.0V25.0H42.8V25.0H43.5V25.0H44.3V25.0H45.0V25.0H45.8V25.0H46.5V25.0H47.3V25.0H48.0V25.0H48.8V25.0H49.5V25.0H50.3V25.0H51.0V25.0H51.8V25.0H52.5V25.0H53.3V25.0H54.0V25.0H54.7V25.0H55.5V25.0H56.3V25.0H57.0V3.0H57.7V3.0H58.5V3.0H59.3V3.0H60.0V3.0H60.8V3.0H61.5V3.0H62.3V3.0H63.0V3.0H63.8V3.0H64.5V3.0H65.3V3.0H66.0V3.0H66.8V3.0H67.5V3.0H68.3V3.0H69.0V3.0H69.8V3.0H70.5V3.0H71.3V3.0H72.0V3.0H72.8V3.0H73.5V3.0H74.3V3.0H75.0V3.0H75.8V3.0H76.5V3.0H77.3V3.0H78.0V3.0H78.8V3.0H79.5V3.0H80.3V3.0H81.0V3.0H81.8V3.0H82.5V3.0H83.3V3.0H84.0V3.0H84.8V3.0H85.5V3.0H86.3V3.0H87.0V3.0H87.8V3.0H88.5V3.0H89.3V3.0H90.0V3.0H90.8V3.0H91.5V3.0H92.3V3.0H93.0V3.0"/><circle cx="93.0" cy="3.0" r="2.4"/></svg><span class="up"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg>+4.2%</span></span></td>
+          </tr>
+          <tr>
+            <td class="c-name">
+              <a href="?prodotto=p3" class="row-link">Macchina per espresso manuale</a>
+              
+            </td>
+            <td class="c-store"><span class="store">amazon.de</span></td>
+            <td class="c-price num"><span class="fig fig-lg"><span class="unit">€</span>149.9</span></td>
+            <td class="c-target num"><span class="fig"><span class="unit">€</span>150</span></td>
+            <td class="c-dist"><span class="tag-offer"><svg class="ic " width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Sotto di <span class="fig">€ 0.1</span></span></td>
+            <td class="c-trend"><span class="trend-cell"><svg class="spark" width="96" height="28" viewBox="0 0 96 28" aria-hidden="true"><path d="M3.0 3.0H3.8V3.0H4.5V3.0H5.3V3.0H6.0V3.0H6.8V3.0H7.5V3.0H8.3V3.0H9.0V3.0H9.8V3.0H10.5V3.0H11.3V3.0H12.0V3.0H12.8V3.0H13.5V3.0H14.3V3.0H15.0V3.0H15.8V3.0H16.5V3.0H17.3V3.0H18.0V3.0H18.8V3.0H19.5V3.0H20.3V3.0H21.0V3.0H21.8V3.0H22.5V3.0H23.3V3.0H24.0V3.0H24.8V3.0H25.5V3.0H26.3V3.0H27.0V3.0H27.8V3.0H28.5V3.0H29.3V3.0H30.0V3.0H30.8V3.0H31.5V3.0H32.3V3.0H33.0V3.0H33.8V3.0H34.5V3.0H35.3V3.0H36.0V3.0H36.8V3.0H37.5V3.0H38.3V3.0H39.0V25.0H39.8V25.0H40.5V25.0H41.3V25.0H42.0V25.0H42.8V25.0H43.5V25.0H44.3V25.0H45.0V25.0H45.8V25.0H46.5V25.0H47.3V25.0H48.0V25.0H48.8V25.0H49.5V25.0H50.3V25.0H51.0V25.0H51.8V25.0H52.5V25.0H53.3V25.0H54.0V25.0H54.7V25.0H55.5V25.0H56.3V25.0H57.0V25.0H57.7V25.0H58.5V25.0H59.3V25.0H60.0V25.0H60.8V25.0H61.5V25.0H62.3V25.0H63.0V25.0H63.8V25.0H64.5V25.0H65.3V25.0H66.0V25.0H66.8V25.0H67.5V25.0H68.3V25.0H69.0V25.0H69.8V25.0H70.5V25.0H71.3V25.0H72.0V25.0H72.8V25.0H73.5V25.0H74.3V25.0H75.0V25.0H75.8V25.0H76.5V25.0H77.3V25.0H78.0V25.0H78.8V25.0H79.5V25.0H80.3V25.0H81.0V25.0H81.8V25.0H82.5V25.0H83.3V25.0H84.0V25.0H84.8V25.0H85.5V25.0H86.3V25.0H87.0V25.0H87.8V25.0H88.5V25.0H89.3V25.0H90.0V25.0H90.8V25.0H91.5V25.0H92.3V25.0H93.0V25.0"/><circle cx="93.0" cy="25.0" r="2.4"/></svg><span class="down"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 17-8.5-8.5-5 5L2 7"/><path d="M16 17h6v-6"/></svg>−5.7%</span></span></td>
+          </tr>
+          <tr>
+            <td class="c-name">
+              <a href="?prodotto=p4" class="row-link">Lettore ebook 16 GB</a>
+              
+            </td>
+            <td class="c-store"><span class="store">amazon.it</span></td>
+            <td class="c-price num"><span class="fig fig-lg"><span class="unit">€</span>149.99</span></td>
+            <td class="c-target num"><span class="muted">Nessuno</span></td>
+            <td class="c-dist"><a class="set-target" href="#">Fissa un obiettivo</a></td>
+            <td class="c-trend"><span class="trend-cell"><svg class="spark" width="96" height="28" viewBox="0 0 96 28" aria-hidden="true"><path d="M3.0 14.0H3.8V14.0H4.5V14.0H5.3V14.0H6.0V14.0H6.8V14.0H7.5V14.0H8.3V14.0H9.0V14.0H9.8V14.0H10.5V14.0H11.3V14.0H12.0V14.0H12.8V14.0H13.5V14.0H14.3V14.0H15.0V14.0H15.8V14.0H16.5V14.0H17.3V14.0H18.0V14.0H18.8V14.0H19.5V14.0H20.3V14.0H21.0V14.0H21.8V14.0H22.5V14.0H23.3V14.0H24.0V14.0H24.8V14.0H25.5V14.0H26.3V14.0H27.0V14.0H27.8V14.0H28.5V14.0H29.3V14.0H30.0V14.0H30.8V14.0H31.5V14.0H32.3V14.0H33.0V14.0H33.8V14.0H34.5V14.0H35.3V14.0H36.0V14.0H36.8V14.0H37.5V14.0H38.3V14.0H39.0V14.0H39.8V14.0H40.5V14.0H41.3V14.0H42.0V14.0H42.8V14.0H43.5V14.0H44.3V14.0H45.0V14.0H45.8V14.0H46.5V14.0H47.3V14.0H48.0V14.0H48.8V14.0H49.5V14.0H50.3V14.0H51.0V14.0H51.8V14.0H52.5V14.0H53.3V14.0H54.0V14.0H54.7V14.0H55.5V14.0H56.3V14.0H57.0V14.0H57.7V14.0H58.5V14.0H59.3V14.0H60.0V14.0H60.8V14.0H61.5V14.0H62.3V14.0H63.0V14.0H63.8V14.0H64.5V14.0H65.3V14.0H66.0V14.0H66.8V14.0H67.5V14.0H68.3V14.0H69.0V14.0H69.8V14.0H70.5V14.0H71.3V14.0H72.0V14.0H72.8V14.0H73.5V14.0H74.3V14.0H75.0V14.0H75.8V14.0H76.5V14.0H77.3V14.0H78.0V14.0H78.8V14.0H79.5V14.0H80.3V14.0H81.0V14.0H81.8V14.0H82.5V14.0H83.3V14.0H84.0V14.0H84.8V14.0H85.5V14.0H86.3V14.0H87.0V14.0H87.8V14.0H88.5V14.0H89.3V14.0H90.0V14.0H90.8V14.0H91.5V14.0H92.3V14.0H93.0V14.0"/><circle cx="93.0" cy="14.0" r="2.4"/></svg><span class="muted"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>Stabile</span></span></td>
+          </tr>
+          <tr>
+            <td class="c-name">
+              <a href="?prodotto=p5" class="row-link">Robot aspirapolvere con base</a>
+              <span class="watch"><svg class="ic " width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>Da verificare</span>
+            </td>
+            <td class="c-store"><span class="store">amazon.fr</span></td>
+            <td class="c-price num"><span class="fig fig-lg"><span class="unit">€</span>599</span></td>
+            <td class="c-target num"><span class="fig"><span class="unit">€</span>549</span></td>
+            <td class="c-dist"><span class="gap"><span class="gap-text">mancano <span class="fig">€ 50</span></span><span class="gap-bar" aria-hidden="true"><span style="transform: scaleX(0.917)"></span></span></span></td>
+            <td class="c-trend"><span class="trend-cell"><span class="spark-none" aria-hidden="true"></span><span class="muted">Poche letture</span></span></td>
+          </tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+      <!-- Stato caricamento: lo scheletro ha la forma della tabella -->
+      <section class="region" data-state="loading" aria-label="Elenco dei prodotti" aria-busy="true" hidden>
+        <p class="sr-only" role="status">Carico i prodotti</p>
+        <div class="table-wrap">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th scope="col">Prodotto</th>
+              <th scope="col">Negozio</th>
+              <th scope="col" class="num"><a class="sort" href="?ordine=prezzo" aria-label="Ordina per prezzo">Prezzo</a></th>
+              <th scope="col" class="num">Obiettivo</th>
+              <th scope="col"><a class="sort is-sorted" href="?ordine=distanza" aria-sort="ascending">Distanza dall’obiettivo</a></th>
+              <th scope="col">Ultimi 30 giorni</th>
+            </tr>
+          </thead>
+          <tbody>
+          <tr aria-hidden="true">
+            <td><span class="sk" style="width:78%"></span></td>
+            <td><span class="sk" style="width:72px"></span></td>
+            <td class="num"><span class="sk sk-fig"></span></td>
+            <td class="num"><span class="sk" style="width:48px"></span></td>
+            <td><span class="sk" style="width:110px"></span></td>
+            <td><span class="sk" style="width:150px"></span></td>
+          </tr>
+          <tr aria-hidden="true">
+            <td><span class="sk" style="width:62%"></span></td>
+            <td><span class="sk" style="width:72px"></span></td>
+            <td class="num"><span class="sk sk-fig"></span></td>
+            <td class="num"><span class="sk" style="width:48px"></span></td>
+            <td><span class="sk" style="width:110px"></span></td>
+            <td><span class="sk" style="width:150px"></span></td>
+          </tr>
+          <tr aria-hidden="true">
+            <td><span class="sk" style="width:70%"></span></td>
+            <td><span class="sk" style="width:72px"></span></td>
+            <td class="num"><span class="sk sk-fig"></span></td>
+            <td class="num"><span class="sk" style="width:48px"></span></td>
+            <td><span class="sk" style="width:110px"></span></td>
+            <td><span class="sk" style="width:150px"></span></td>
+          </tr>
+          <tr aria-hidden="true">
+            <td><span class="sk" style="width:55%"></span></td>
+            <td><span class="sk" style="width:72px"></span></td>
+            <td class="num"><span class="sk sk-fig"></span></td>
+            <td class="num"><span class="sk" style="width:48px"></span></td>
+            <td><span class="sk" style="width:110px"></span></td>
+            <td><span class="sk" style="width:150px"></span></td>
+          </tr>
+          <tr aria-hidden="true">
+            <td><span class="sk" style="width:48%"></span></td>
+            <td><span class="sk" style="width:72px"></span></td>
+            <td class="num"><span class="sk sk-fig"></span></td>
+            <td class="num"><span class="sk" style="width:48px"></span></td>
+            <td><span class="sk" style="width:110px"></span></td>
+            <td><span class="sk" style="width:150px"></span></td>
+          </tr>
+          <tr aria-hidden="true">
+            <td><span class="sk" style="width:66%"></span></td>
+            <td><span class="sk" style="width:72px"></span></td>
+            <td class="num"><span class="sk sk-fig"></span></td>
+            <td class="num"><span class="sk" style="width:48px"></span></td>
+            <td><span class="sk" style="width:110px"></span></td>
+            <td><span class="sk" style="width:150px"></span></td>
+          </tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+      <!-- Stato vuoto -->
+      <section class="region empty" data-state="empty" aria-labelledby="empty-title" hidden>
+        <svg viewBox="0 0 32 32" width="56" height="56" aria-hidden="true"><path d="M2.6 16 9.4 7.2A2 2 0 0 1 11 6.4h16.6a2 2 0 0 1 2 2v15.2a2 2 0 0 1-2 2H11a2 2 0 0 1-1.6-.8L2.6 16Z" class="empty-tag"/><circle cx="9.6" cy="16" r="2.1" class="mark-hole"/></svg>
+        <h2 id="empty-title" class="state-title">Ancora nessun prodotto</h2>
+        <p class="state-text">Incolla qui sopra il link di una pagina prodotto: il primo prezzo arriva con il prossimo controllo.</p>
+        <a class="btn btn-main" href="#url"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Incolla un link</a>
+      </section>
+
+      <!-- Stato errore -->
+      <section class="region empty" data-state="error" aria-labelledby="error-title" hidden>
+        <span class="state-icon bad"><svg class="ic " width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span>
+        <h2 id="error-title" class="state-title">Non riesco a caricare i prodotti</h2>
+        <p class="state-text">Il servizio non ha risposto. I tuoi prodotti e lo storico sono al sicuro: riprova tra poco.</p>
+        <a class="btn btn-quiet" href="?"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>Riprova</a>
+      </section>
+      
+      <aside class="panel" aria-labelledby="panel-title">
+        <div class="panel-head">
+          <div>
+            <span class="store">amazon.it</span>
+            <h2 id="panel-title" class="panel-title">Cuffie over-ear con cancellazione del rumore</h2>
+          </div>
+          <a class="btn-icon" href="?" aria-label="Chiudi il dettaglio"><svg class="ic " width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></a>
+        </div>
+
+        <div class="panel-price">
+          <div>
+            <p class="label">Prezzo attuale</p>
+            <p class="fig fig-xl"><span class="unit">€</span>279.9</p>
+          </div>
+          <div class="panel-target">
+            <p class="label">Obiettivo</p>
+            <p class="fig fig-md"><span class="unit">€</span>299</p>
+          </div>
+        </div>
+        <p class="tag-offer wide"><svg class="ic " width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Sotto l’obiettivo di <span class="fig">€ 19.1</span> dal 9 dic</p>
+
+        <figure class="chart" aria-label="Storico prezzi degli ultimi 30 giorni, con l'obiettivo a 299 euro">
+          <figcaption class="chart-cap"><span>Ultimi 30 giorni</span><span class="muted">min € 279.9, max € 316.29</span></figcaption>
+          <svg viewBox="-36 -8 564 232" class="chart-svg" role="img" aria-label="Grafico a gradini del prezzo">
+            <line class="grid" x1="0" x2="520" y1="200.0" y2="200.0"/><text class="tick" x="-8" y="204.0" text-anchor="end">260</text><line class="grid" x1="0" x2="520" y1="150.0" y2="150.0"/><text class="tick" x="-8" y="154.0" text-anchor="end">280</text><line class="grid" x1="0" x2="520" y1="100.0" y2="100.0"/><text class="tick" x="-8" y="104.0" text-anchor="end">300</text><line class="grid" x1="0" x2="520" y1="50.0" y2="50.0"/><text class="tick" x="-8" y="54.0" text-anchor="end">320</text><line class="grid" x1="0" x2="520" y1="0.0" y2="0.0"/><text class="tick" x="-8" y="4.0" text-anchor="end">340</text>
+            <line class="target" x1="0" x2="520" y1="102.5" y2="102.5"/>
+            <text class="target-label" x="520" y="96.5" text-anchor="end">Obiettivo € 299</text>
+            <path class="line" d="M0.0 87.3H4.3V87.3H8.7V87.3H13.0V87.3H17.3V87.3H21.7V87.3H26.0V87.3H30.3V87.3H34.7V87.3H39.0V87.3H43.3V87.3H47.7V87.3H52.0V59.3H56.3V59.3H60.7V59.3H65.0V59.3H69.3V59.3H73.7V59.3H78.0V59.3H82.3V59.3H86.7V59.3H91.0V59.3H95.3V59.3H99.7V59.3H104.0V59.3H108.3V59.3H112.7V59.3H117.0V59.3H121.3V59.3H125.7V59.3H130.0V59.3H134.3V59.3H138.7V59.3H143.0V59.3H147.3V59.3H151.7V59.3H156.0V59.3H160.3V59.3H164.7V59.3H169.0V59.3H173.3V59.3H177.7V59.3H182.0V59.3H186.3V59.3H190.7V59.3H195.0V59.3H199.3V59.3H203.7V59.3H208.0V59.3H212.3V59.3H216.7V59.3H221.0V59.3H225.3V59.3H229.7V59.3H234.0V59.3H238.3V59.3H242.7V59.3H247.0V59.3H251.3V59.3H255.7V59.3H260.0V59.3H264.3V59.3H268.7V59.3H273.0V59.3H277.3V59.3H281.7V59.3H286.0V59.3H290.3V59.3H294.7V59.3H299.0V59.3H303.3V59.3H307.7V59.3H312.0V150.3H316.3V150.3H320.7V150.3H325.0V150.3H329.3V150.3H333.7V150.3H338.0V150.3H342.3V150.3H346.7V150.3H351.0V150.3H355.3V150.3H359.7V150.3H364.0V150.3H368.3V150.3H372.7V150.3H377.0V150.3H381.3V150.3H385.7V150.3H390.0V150.3H394.3V150.3H398.7V150.3H403.0V150.3H407.3V150.3H411.7V150.3H416.0V150.3H420.3V150.3H424.7V150.3H429.0V150.3H433.3V150.3H437.7V150.3H442.0V150.3H446.3V150.3H450.7V150.3H455.0V150.3H459.3V150.3H463.7V150.3H468.0V150.3H472.3V150.3H476.7V150.3H481.0V150.3H485.3V150.3H489.7V150.3H494.0V150.3H498.3V150.3H502.7V150.3H507.0V150.3H511.3V150.3H515.7V150.3H520.0V150.3"/>
+            <circle class="end" cx="520.0" cy="150.3" r="4"/>
+            <text class="tick" x="0.0" y="220" text-anchor="start">16 nov</text><text class="tick" x="130.0" y="220" text-anchor="middle">23 nov</text><text class="tick" x="260.0" y="220" text-anchor="middle">1 dic</text><text class="tick" x="390.0" y="220" text-anchor="middle">8 dic</text><text class="tick" x="520.0" y="220" text-anchor="end">16 dic</text>
+          </svg>
+        </figure>
+
+        <dl class="facts">
+          <div><dt>Ultimo controllo</dt><dd>oggi alle 08:15</dd></div>
+          <div><dt>Letture</dt><dd class="num">121</dd></div>
+          <div><dt>Seguito dal</dt><dd>5 novembre</dd></div>
+        </dl>
+
+        <div class="panel-actions">
+          <a class="btn btn-main" href="#"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/></svg>Cambia obiettivo</a>
+          <a class="btn btn-quiet" href="#"><svg class="ic " width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>Apri il negozio</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <nav class="states" aria-label="Stati del mock">
+    <span>Stato del mock</span>
+    <a href="?">Pieno</a>
+    <a href="?stato=caricamento">Caricamento</a>
+    <a href="?stato=vuoto">Vuoto</a>
+    <a href="?stato=errore">Errore</a>
+  </nav>
+
+  <script>
+    // Lo stato vive nell'URL: ?stato=caricamento|vuoto|errore. Senza script resta lo stato pieno.
+    (function () {
+      var map = { caricamento: 'loading', vuoto: 'empty', errore: 'error' }
+      var s = map[new URLSearchParams(location.search).get('stato')]
+      if (!s) return
+      document.querySelectorAll('.region').forEach(function (el) { el.hidden = el.dataset.state !== s })
+      document.querySelector('.panel').hidden = true
+      document.querySelector('.work').classList.add('no-panel')
+      if (s !== 'full') document.querySelectorAll('.tab-n').forEach(function (el) { el.textContent = s === 'empty' ? '0' : ''; el.hidden = s !== 'empty' })
+      document.querySelectorAll('.states a').forEach(function (a) { if (a.search === location.search) a.setAttribute('aria-current', 'page') })
+    })()
+  </script>
+</body>
+</html>

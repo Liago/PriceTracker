@@ -185,7 +185,13 @@ export default function Notifications() {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge tone="good">Calo di prezzo</Badge>
+                        {notif.type === 'price_drop' ? (
+                          <Badge tone="offer">Calo di prezzo</Badge>
+                        ) : notif.type === 'price_increase' ? (
+                          <Badge tone="bad">Aumento di prezzo</Badge>
+                        ) : (
+                          <Badge>Variazione di prezzo</Badge>
+                        )}
                         {!notif.read && <Badge tone="accent">Nuova</Badge>}
                       </div>
                       <Link

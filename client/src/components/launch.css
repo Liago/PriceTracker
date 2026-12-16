@@ -1,0 +1,58 @@
+/* Hallmark · component: launch screen · genre: modern-minimal · theme: Cartellino (project brand) · states: loading · contrast: pass · v2.0.0 */
+
+/*
+ * La schermata di avvio: compare solo se la sessione tarda più di un istante,
+ * così chi ha una connessione veloce non vede nessun lampo.
+ */
+.launch {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--text);
+  animation: launch-in 240ms var(--ease-out) 300ms both;
+}
+.launch-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+.launch-mark {
+  width: 72px;
+  height: 72px;
+}
+.launch-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: launch-draw 1400ms var(--ease-in-out) 300ms infinite;
+}
+
+@keyframes launch-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes launch-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  55%,
+  80% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch {
+    animation: launch-in 1ms linear 300ms both;
+  }
+  .launch-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
