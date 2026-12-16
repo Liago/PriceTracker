@@ -6,14 +6,18 @@ import { Toaster } from 'sonner'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider, useTheme } from './context/ThemeContext'
 import Login from './pages/Login'
+import Signup from './pages/Signup'
 import Dashboard from './pages/Dashboard'
 import Settings from './pages/Settings'
 import Notifications from './pages/Notifications'
 import ProtectedRoute from './components/ProtectedRoute'
 import Layout from './components/Layout'
+import LaunchScreen from './components/LaunchScreen'
 
 // Il dettaglio porta con sé Recharts: si scarica solo quando serve.
 const ProductDetail = lazy(() => import('./pages/ProductDetail'))
+// La landing serve solo a chi non è entrato: chi è dentro non la scarica.
+const Landing = lazy(() => import('./pages/Landing'))
 
 const queryClient = new QueryClient()
 
@@ -44,15 +48,22 @@ function App() {
             <BrowserRouter>
               <Routes>
                 <Route path="/login" element={<Login />} />
+                <Route path="/signup" element={<Signup />} />
 
-                <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+                <Route
+                  element={
+                    <ProtectedRoute guest={<Suspense fallback={<LaunchScreen />}><Landing /></Suspense>}>
+                      <Layout />
+                    </ProtectedRoute>
+                  }
+                >
                   <Route path="/" element={<Dashboard />} />
                   <Route path="/product/:id" element={<Suspense fallback={null}><ProductDetail /></Suspense>} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/notifications" element={<Notifications />} />
                 </Route>
 
-                {/* Fallback for unmatched routes, redirects to home if authenticated, or login if not */}
+                {/* Rotte sconosciute: alla radice, che mostra la dashboard o la landing. */}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </BrowserRouter>

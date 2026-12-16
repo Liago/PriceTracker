@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { AuthResponse, AuthTokenResponsePassword, SignUpWithPasswordCredentials, User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import LaunchScreen from '../components/LaunchScreen'
 
 interface Credentials {
   email: string
@@ -51,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={value}>
-      {!loading && children}
+      {loading ? <LaunchScreen /> : children}
     </AuthContext.Provider>
   )
 }

@@ -1,0 +1,38 @@
+[
+ {
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "Cartellino (project brand)",
+  "entry": "docs/mockups/dashboard.html",
+  "signature": "colonna distanza dall obiettivo",
+  "waived": [
+   "49b"
+  ],
+  "prompt": "mock nuova dashboard",
+  "date": "2026-12-16",
+  "mode": "build"
+ },
+ {
+  "shape": "Workbench",
+  "theme": "Cartellino (project brand)",
+  "hero": "Stage",
+  "nav": "edge-aligned",
+  "footer": "one line",
+  "imagery": "screenshots 3",
+  "photos": [],
+  "entry": "client/src/pages/Landing.tsx",
+  "sections": [
+   "hero",
+   "storico",
+   "come funziona",
+   "negozi",
+   "avvisi",
+   "chiusura"
+  ],
+  "signature": "il cartellino giallo sulla lista vera",
+  "waived": [],
+  "prompt": "landing pubblica e schermata di avvio",
+  "date": "2026-12-16",
+  "mode": "build"
+ }
+]

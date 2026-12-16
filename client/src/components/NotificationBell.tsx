@@ -185,7 +185,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
                         )}
                         <div className="min-w-0 flex-1">
                           {notif.type === 'price_drop' && (
-                            <Badge tone="good" className="mb-1">Calo di prezzo</Badge>
+                            <Badge tone="offer" className="mb-1">Calo di prezzo</Badge>
                           )}
                           <p className="truncate font-medium underline-offset-4 group-hover:underline" title={productName}>
                             {productName}

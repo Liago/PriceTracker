@@ -1,0 +1,403 @@
+/* Hallmark · v2.0.0 · genre: modern-minimal · theme: Cartellino (project brand, docs/brand-guidelines.md) · shape: Workbench · job: sign up · hero: Stage · nav: edge-aligned, wordmark and two actions · footer: one line, wordmark and actions · signature: the yellow offer tag on the real product list · imagery: screenshots 3 (light and dark, demo data) · photos: none · contrast: pass */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: E, the shop table is plain text; kept it a real table because the list is a fact, not a decoration */
+/* Hallmark · dismissed F6 · the table head cells are shop names, words and not figures */
+
+/*
+ * La landing pubblica. Tutti i colori e il carattere vengono dai token di
+ * index.css (tema Cartellino): qui ci sono solo misure e composizione.
+ */
+
+.lp {
+  --lp-gutter: clamp(1rem, 0.5rem + 2.5vw, 3rem);
+  --lp-max: 1320px;
+  --lp-display: clamp(2.5rem, 1.3rem + 3.4vw, 4.25rem);
+  --lp-section: clamp(2.25rem, 1.5rem + 2vw, 3.25rem);
+  --lp-lead: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+.lp-wrap {
+  width: 100%;
+  max-width: var(--lp-max);
+  margin-inline: auto;
+  padding-inline: var(--lp-gutter);
+}
+
+/* Navigazione: marchio a sinistra, due azioni a destra. */
+.lp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+}
+.lp-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+/* Le azioni: link con l'aspetto dei bottoni dell'app. */
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 48px;
+  padding-inline: 1.25rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 150ms ease-out, border-color 150ms ease-out;
+}
+.lp-btn:active {
+  transform: scale(0.97);
+}
+.lp-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+.lp-btn-main {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.lp-btn-main:hover {
+  background: color-mix(in srgb, var(--accent) 86%, var(--bg));
+}
+.lp-btn-quiet {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.lp-btn-quiet:hover {
+  background: var(--soft);
+  border-color: var(--text-3);
+}
+.lp-btn-sm {
+  height: 40px;
+  padding-inline: 1rem;
+  font-size: 0.9375rem;
+}
+
+/* Il fuoco appare subito, nel colore dell'accento, su ogni elemento attivo. */
+.lp-btn:focus-visible,
+.lp-brand:focus-visible,
+.lp-footer a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Hero: testo su cinque colonne, il prodotto vero su sette. */
+.lp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: clamp(2rem, 4vw, 4.5rem);
+  min-height: min(calc(100svh - 88px), 680px);
+  padding-block: 2rem 3.5rem;
+}
+.lp-display {
+  font-size: var(--lp-display);
+  line-height: 1.02;
+  font-weight: 600;
+  font-stretch: 112%;
+  letter-spacing: -0.025em;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+.lp-lead {
+  margin-top: 1.5rem;
+  max-width: 34ch;
+  font-size: var(--lp-lead);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.lp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2.25rem;
+}
+
+/* Le catture: raggio del tema, contorno interno d'inchiostro, nessuna cornice disegnata. */
+.lp-shot {
+  position: relative;
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--card);
+  outline: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+  outline-offset: -1px;
+  box-shadow: 0 24px 48px -28px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.lp-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lp-shot-wrap {
+  position: relative;
+  min-width: 0;
+}
+.lp-hero .lp-shot {
+  margin-right: calc(-1 * var(--lp-gutter));
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Il cartellino: la firma. Sta sulla cattura, dove il prezzo ha toccato l'obiettivo. */
+.lp-tag {
+  position: absolute;
+  left: clamp(1rem, 3vw, 2.5rem);
+  bottom: -1.5rem;
+  margin: 0;
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--ink) 55%, transparent);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem 0.625rem 1.5rem;
+  border-radius: 4px 8px 8px 4px;
+  background: var(--offer);
+  color: var(--on-offer);
+  font-weight: 600;
+  clip-path: polygon(0.75rem 0, 100% 0, 100% 100%, 0.75rem 100%, 0 50%);
+}
+.lp-tag-figure {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+/* Sezioni: testa e composizione, spazi diversi a seconda della superficie. */
+.lp-section {
+  padding-block: clamp(5rem, 9vw, 8.5rem);
+}
+/* La prima sezione dopo l'hero parte più vicina: l'hero ha già il suo respiro. */
+main > .lp-hero + .lp-section {
+  padding-top: clamp(2.5rem, 4vw, 4rem);
+}
+.lp-h2 {
+  font-size: var(--lp-section);
+  line-height: 1.06;
+  font-weight: 600;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+.lp-p {
+  margin-top: 1.25rem;
+  max-width: 44ch;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.lp-split {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+}
+.lp-split-rev {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+
+/* Come funziona: una frase in tre righe, su inchiostro. */
+.lp-band {
+  background: var(--ink);
+  color: var(--on-accent);
+}
+:root[data-theme="dark"] .lp-band {
+  background: var(--card);
+  color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lp-band {
+    background: var(--card);
+    color: var(--text);
+  }
+}
+.lp-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: clamp(2.25rem, 1.2rem + 3.6vw, 4.5rem);
+  line-height: 1.08;
+  font-weight: 600;
+  font-stretch: 112%;
+  letter-spacing: -0.025em;
+}
+.lp-steps li + li {
+  margin-top: 0.35em;
+}
+.lp-steps-note {
+  margin-top: 2.5rem;
+  max-width: 52ch;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  opacity: 0.78;
+}
+.lp-steps-mark {
+  display: block;
+  width: clamp(4rem, 8vw, 7rem);
+  height: auto;
+  margin-bottom: 2.5rem;
+  color: var(--offer);
+}
+
+/* I negozi: una tabella vera, perché l'elenco è un fatto. */
+.lp-table {
+  width: 100%;
+  margin-top: 3rem;
+  border-collapse: collapse;
+  font-size: 1.0625rem;
+}
+.lp-table th,
+.lp-table td {
+  padding: 1.125rem 1rem 1.125rem 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: baseline;
+}
+.lp-table thead th {
+  padding-block: 0 0.75rem;
+  border-top: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.lp-table tbody th {
+  width: 30%;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-stretch: 112%;
+}
+.lp-domains {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lp-domains li {
+  padding: 0.25rem 0.625rem;
+  border-radius: 4px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-size: 0.9375rem;
+  color: var(--text-2);
+}
+.lp-table tfoot td {
+  padding-top: 1.5rem;
+  color: var(--text-2);
+}
+
+/* Chiusura: la stessa azione dell'hero, su carta morbida. */
+.lp-close {
+  background: var(--soft);
+}
+.lp-close .lp-actions {
+  margin-top: 0;
+}
+.lp-close-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.lp-footer {
+  padding-block: 2rem 2.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--text-3);
+  font-size: 0.875rem;
+}
+.lp-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.lp-footer a {
+  color: var(--text-2);
+  border-radius: 4px;
+}
+.lp-footer a:hover {
+  color: var(--text);
+}
+.lp-footer-links {
+  display: flex;
+  gap: 1.25rem;
+}
+
+/* Sotto i 60rem tutto va in colonna: prima il testo, poi la cattura. */
+@media (max-width: 60rem) {
+  .lp-hero,
+  .lp-split,
+  .lp-split-rev {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-hero {
+    min-height: 0;
+    padding-block: 1.5rem 4rem;
+    row-gap: 2.5rem;
+  }
+  .lp-shot-wrap {
+  position: relative;
+  min-width: 0;
+}
+.lp-hero .lp-shot {
+    margin-right: 0;
+    border-radius: 12px;
+  }
+  .lp-split-rev .lp-shot {
+    order: 2;
+  }
+  .lp-table tbody th {
+    width: auto;
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  /* Sul telefono l'invito a registrarsi è già nell'hero: in alto resta l'accesso. */
+  .lp-nav .lp-btn-main {
+    display: none;
+  }
+  .lp-tag {
+    left: 0.75rem;
+    bottom: -1.25rem;
+    padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+  }
+  .lp-tag-figure {
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-btn {
+    transition: background-color 150ms ease-out, border-color 150ms ease-out;
+  }
+  .lp-btn:active {
+    transform: none;
+  }
+}
