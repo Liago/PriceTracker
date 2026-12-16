@@ -33,18 +33,18 @@ class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-background p-4">
-          <div className="w-full max-w-md rounded-[14px] border border-border bg-card p-6 shadow-card">
-            <h1 className="font-serif text-title">Qualcosa si è rotto</h1>
+          <div className="w-full max-w-md rounded-[12px] border border-border bg-card p-6 shadow-card">
+            <h1 className="font-display text-title">Qualcosa si è rotto</h1>
             <p className="mt-3 text-muted-foreground">Ricarica la pagina: i tuoi prodotti sono al sicuro.</p>
             {this.state.error && (
-              <pre className="mt-4 max-h-40 overflow-auto rounded-[10px] bg-soft p-3 text-label whitespace-pre-wrap text-bad">
+              <pre className="mt-4 max-h-40 overflow-auto rounded-[8px] bg-soft p-3 text-label whitespace-pre-wrap text-bad">
                 {this.state.error.toString()}
               </pre>
             )}
             <button
               type="button"
               onClick={this.handleReset}
-              className="pressable mt-5 h-11 cursor-pointer rounded-[10px] bg-primary px-4 font-medium text-primary-foreground"
+              className="pressable mt-5 h-11 cursor-pointer rounded-[8px] bg-primary px-4 font-medium text-primary-foreground"
             >
               Ricarica la pagina
             </button>

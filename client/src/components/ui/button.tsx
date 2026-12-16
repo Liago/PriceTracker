@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 /**
  * Bottone in stile shadcn/ui con lo style kit grenade.
  *
- * - `main`: l'unica azione principale della schermata, in clay.
+ * - `main`: l'unica azione principale della schermata, in accent.
  * - `outline`: le azioni secondarie, bordo sottile su card.
  * - `ghost`: icone e azioni di contorno.
  * - `danger`: le azioni distruttive, solo dentro una conferma.
@@ -43,7 +43,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       className={cn(
-        'pressable inline-flex shrink-0 cursor-pointer select-none items-center rounded-[10px] font-medium whitespace-nowrap',
+        'pressable inline-flex shrink-0 cursor-pointer select-none items-center rounded-[8px] font-medium whitespace-nowrap',
         'transition-[transform,background-color,color,filter] duration-150 ease-out',
         'disabled:cursor-not-allowed disabled:opacity-50',
         VARIANTS[variant],

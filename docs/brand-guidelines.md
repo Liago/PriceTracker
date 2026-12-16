@@ -1,0 +1,66 @@
+# PriceTracker: linee guida del marchio
+
+L'identità si chiama **Cartellino**. Prende la sua grafica dai cartellini dei prezzi sugli scaffali, non da uno style kit. I token vivono in `client/src/index.css`: questo documento spiega le scelte, il CSS è la fonte dei valori.
+
+## Colore
+
+| Nome | Chiaro | Scuro | Uso |
+|---|---|---|---|
+| Carta | `#FFFFFF` | `#111318` | Fondo della pagina |
+| Scaffale | `#F2F3F5` | `#0B0D11` | Superfici secondarie, campi, segnaposto |
+| Inchiostro | `#1A1F2B` | `#EEF0F3` | Testo; nel chiaro anche bottone principale, focus, serie del grafico |
+| Giallo offerta | `#FFD23F` | `#FFD23F` | **Solo** ciò che fa risparmiare: ribassi, obiettivo raggiunto. Nello scuro è anche l'azione principale |
+| Rialzo / errore | `#C8102E` | `#FF6B7D` | Prezzi in salita, azioni distruttive, tracking rotto |
+| Da verificare | `#9A4A00` | `#FFA04D` | Letture incerte. Arancio, mai giallo, per non confondersi con l'offerta |
+| Buono | `#0B7A3B` | `#4FD17F` | Tracking ok e conferme |
+
+Regole:
+- Sul giallo il testo è sempre inchiostro (`--on-offer`). Il giallo non si usa mai per il testo su fondo bianco, perché non passa il contrasto.
+- Un ribasso usa il cartellino giallo, un rialzo testo rosso senza fondo. La direzione è detta anche da freccia, segno e parola, mai dal solo colore.
+
+## Tipografia
+
+Un'unica famiglia: **Archivo** (Google Fonts, variabile su peso e larghezza). La gerarchia nasce dalla larghezza, non dal cambio di font.
+
+| Ruolo | Larghezza | Peso | Dimensione |
+|---|---|---|---|
+| Testo e interfaccia | 100% | 400 / 500 | 16px, etichette 13px |
+| Titoli (`h1`–`h3`) | 112% | 650 | 34 / 22px |
+| Marchio (`.wordmark`) | 115% | 750 | 22px |
+| Prezzi e numeri (`.figure`) | 75% | 750 | 44 / 34 / 22px, cifre tabellari |
+
+- La valuta accanto a un prezzo usa `.figure-unit`: stessa riga, larghezza normale, 60% della dimensione, grigia.
+- I prezzi si scrivono come li salva il database (`379.99`), senza separatore delle migliaia. Le percentuali seguono la stessa convenzione (`−10.7%`).
+- Date in italiano (`it-IT`), sempre.
+- Niente maiuscolo per le etichette, niente spaziatura allargata.
+
+## Marchio
+
+`client/src/components/BrandMark.tsx` e `client/public/favicon.svg`: un cartellino con il foro, e dentro la linea a gradini dello storico, la stessa forma del grafico e delle sparkline.
+
+- Nel chiaro il cartellino è inchiostro e la linea gialla; nello scuro si invertono (`--mark-tag`, `--mark-line`).
+- Dimensione minima: 16px. Intorno lascia uno spazio libero pari al diametro del foro.
+- Accanto al marchio va il nome in `.wordmark`, scritto «PriceTracker» tutto attaccato.
+- Il marchio non va ruotato, sfumato o messo su fondi gialli.
+- L'app iOS usa ancora l'icona precedente: va allineata a parte.
+
+## Forme
+
+- Raggi con gerarchia: superfici 12px, controlli 8px, cartellini e badge 4px.
+- Ombre quasi assenti: un filo nel chiaro, nessuna nello scuro. A separare le superfici sono i bordi.
+- I numeri di riepilogo stanno in **una** fascia divisa da filetti, non in quattro card uguali.
+
+## Voce
+
+PriceTracker parla come un commesso che conosce i prezzi: preciso, breve, dalla parte di chi compra.
+
+| Tratto | Sì | No |
+|---|---|---|
+| Concreto | «Sceso del 10.7% in 30 giorni» | «Ottime notizie sui prezzi!» |
+| Onesto sull'incertezza | «L'ultimo controllo non ha prodotto un prezzo attendibile» | «Errore» |
+| Orientato all'azione | «Togli i filtri», «Riprova» | «Nessun risultato :(» |
+| Sobrio | Niente emoji, niente punti esclamativi | «Fantastico! 🎉» |
+
+- Bottoni con verbi all'infinito o all'imperativo che dicono cosa succede: «Aggiungi prodotto», «Elimina», «Salva».
+- Lo stesso nome lungo tutto il flusso: il bottone «Elimina» produce il toast «… non è più monitorato».
+- Gli errori dicono cosa è successo e cosa fare, senza scuse.

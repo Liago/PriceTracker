@@ -42,7 +42,7 @@ export default function AddProductModal({ isOpen, onClose, onAdd }: Props) {
     <Dialog open={isOpen} onClose={close} title="Monitora un nuovo prodotto" size="lg">
       <form onSubmit={handleSubmit} className="p-5">
         {error && (
-          <div role="alert" className="mb-4 flex items-start gap-2 rounded-[10px] bg-bad-bg px-3 py-2.5 text-label text-bad">
+          <div role="alert" className="mb-4 flex items-start gap-2 rounded-[8px] bg-bad-bg px-3 py-2.5 text-label text-bad">
             <AlertCircle size={16} className="mt-px shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>

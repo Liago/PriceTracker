@@ -100,7 +100,7 @@ export default function Notifications() {
           Notifiche · {user.email}
         </p>
         <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-          <h1 className="font-serif text-title">
+          <h1 className="font-display text-title">
             {filter === 'unread' ? 'Notifiche da leggere' : 'Tutte le notifiche'}
           </h1>
           {!loading && (
@@ -113,7 +113,7 @@ export default function Notifications() {
 
       <BlurFade delay={0.05}>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex w-fit rounded-[10px] border border-border bg-soft p-1" role="group" aria-label="Filtro">
+          <div className="flex w-fit rounded-[8px] border border-border bg-soft p-1" role="group" aria-label="Filtro">
             {(['all', 'unread'] as const).map((value) => (
               <button
                 key={value}
@@ -121,14 +121,14 @@ export default function Notifications() {
                 onClick={() => chooseFilter(value)}
                 aria-pressed={filter === value}
                 className={cn(
-                  'pressable relative cursor-pointer rounded-[7px] px-4 py-1.5 text-label font-medium transition-colors duration-150',
+                  'pressable relative cursor-pointer rounded-[5px] px-4 py-1.5 text-label font-medium transition-colors duration-150',
                   filter === value ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {filter === value && (
                   <motion.span
                     layoutId="notif-filter"
-                    className="absolute inset-0 rounded-[7px] border border-border bg-card shadow-card"
+                    className="absolute inset-0 rounded-[5px] border border-border bg-card shadow-card"
                     transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
                   />
                 )}
@@ -154,13 +154,13 @@ export default function Notifications() {
         {loading ? (
           <div className="space-y-3" aria-busy="true">
             {Array.from({ length: 4 }, (_, i) => (
-              <div key={i} className="h-24 animate-pulse rounded-[14px] bg-soft" />
+              <div key={i} className="h-24 animate-pulse rounded-[12px] bg-soft" />
             ))}
           </div>
         ) : notifications.length === 0 ? (
           <Card className="flex flex-col items-center px-6 py-14 text-center">
             <Bell size={28} className="text-subtle" aria-hidden="true" />
-            <h2 className="mt-3 font-serif text-heading">Nessuna notifica</h2>
+            <h2 className="mt-3 font-display text-heading">Nessuna notifica</h2>
             <p className="mt-2 max-w-sm text-muted-foreground">
               Ti avvisiamo qui quando il prezzo di un prodotto monitorato scende.
             </p>
@@ -176,9 +176,9 @@ export default function Notifications() {
                   animate={{ opacity: 1, y: 0, transition: { duration: 0.25, delay: Math.min(index, 8) * 0.03, ease: [0.23, 1, 0.32, 1] } }}
                   exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.15 } }}
                 >
-                  <Card className={cn('group flex items-start gap-4 p-4', !notif.read && 'border-[color-mix(in_srgb,var(--clay)_40%,var(--line))]')}>
+                  <Card className={cn('group flex items-start gap-4 p-4', !notif.read && 'border-[color-mix(in_srgb,var(--accent)_40%,var(--line))]')}>
                     {notif.products?.image && (
-                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[10px] border border-border bg-white p-1">
+                      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[8px] border border-border bg-white p-1">
                         <img src={notif.products.image} alt="" className="h-full w-full object-contain mix-blend-multiply" />
                       </div>
                     )}
@@ -186,7 +186,7 @@ export default function Notifications() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone="good">Calo di prezzo</Badge>
-                        {!notif.read && <Badge tone="clay">Nuova</Badge>}
+                        {!notif.read && <Badge tone="accent">Nuova</Badge>}
                       </div>
                       <Link
                         to={notif.products ? `/product/${notif.product_id}` : '#'}
@@ -197,7 +197,7 @@ export default function Notifications() {
                       {notif.old_price && notif.new_price && (
                         <p className="mt-1 tabular-nums">
                           Da <span className="text-muted-foreground line-through">{notif.products?.currency || 'EUR'} {priceText(notif.old_price)}</span> a{' '}
-                          <strong className="text-heading font-medium">{notif.products?.currency || 'EUR'} {priceText(notif.new_price)}</strong>
+                          <strong className="figure text-heading">{notif.products?.currency || 'EUR'} {priceText(notif.new_price)}</strong>
                         </p>
                       )}
                       <p className="mt-1 text-label text-subtle">{formatDateTime(notif.created_at)}</p>

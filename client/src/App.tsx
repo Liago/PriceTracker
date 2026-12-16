@@ -28,7 +28,7 @@ function ThemedToaster() {
       position="bottom-right"
       theme={resolved}
       richColors
-      toastOptions={{ style: { fontFamily: 'var(--sans)', borderRadius: 14 } }}
+      toastOptions={{ style: { fontFamily: 'var(--font)', borderRadius: 12 } }}
     />
   )
 }

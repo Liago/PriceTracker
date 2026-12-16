@@ -67,13 +67,13 @@ export function Dialog({ open, onClose, title, children, size = 'md' }: DialogPr
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
-            className={`relative w-full ${size === 'lg' ? 'max-w-lg' : 'max-w-md'} rounded-[14px] border border-border bg-card text-card-foreground shadow-[0_24px_60px_rgba(0,0,0,0.18)] outline-none`}
+            className={`relative w-full ${size === 'lg' ? 'max-w-lg' : 'max-w-md'} rounded-[12px] border border-border bg-card text-card-foreground shadow-[0_24px_60px_rgba(0,0,0,0.18)] outline-none`}
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1, transition: { duration: 0.2, ease: EASE_OUT } }}
             exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.14, ease: EASE_OUT } }}
           >
             <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-4">
-              <h2 id={titleId} className="flex items-center gap-2 font-serif text-heading">
+              <h2 id={titleId} className="flex items-center gap-2 font-display text-heading">
                 {title}
               </h2>
               <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Chiudi">

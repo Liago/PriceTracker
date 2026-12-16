@@ -86,11 +86,12 @@ export default function TrackingHealthBadge({ health, compact = false, className
     bad: 'bg-bad-bg text-bad',
     watch: 'bg-watch-bg text-watch',
     neutral: 'bg-soft text-muted-foreground',
-    clay: 'bg-soft text-primary',
+    accent: 'bg-soft text-primary',
+    offer: 'bg-offer text-on-offer',
   }
 
   return (
-    <div className={cn('flex items-start gap-2.5 rounded-[10px] px-3 py-2.5 text-label', toneClass[state.tone], className)}>
+    <div className={cn('flex items-start gap-2.5 rounded-[8px] px-3 py-2.5 text-label', toneClass[state.tone], className)}>
       <Icon size={16} className="mt-px shrink-0" aria-hidden="true" />
       <p>
         <strong className="font-semibold">{label}.</strong> {detail}

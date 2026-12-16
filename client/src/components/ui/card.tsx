@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('rounded-[14px] border border-border bg-card text-card-foreground shadow-card', className)}
+      className={cn('rounded-[12px] border border-border bg-card text-card-foreground shadow-card', className)}
       {...props}
     />
   )
@@ -16,7 +16,7 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
 }
 
 export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn('font-serif text-heading', className)} {...props} />
+  return <h2 className={cn('font-display text-heading', className)} {...props} />
 }
 
 export function CardContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {

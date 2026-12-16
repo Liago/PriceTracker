@@ -42,7 +42,7 @@ export default function Signup() {
       footer={
         <>
           Hai già un account?{' '}
-          <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline dark:text-clay">
+          <Link to="/login" className="font-medium text-primary underline-offset-4 hover:underline dark:text-accent">
             Accedi
           </Link>
         </>

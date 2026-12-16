@@ -6,7 +6,7 @@ import { cn } from '../lib/utils'
  *
  * Regole dalla guida dataviz:
  * - è un "trend" da stat tile: linea nel colore di de-enfasi, solo l'ultimo
- *   punto nell'accento (clay), perché è il prezzo di oggi;
+ *   punto nell'accento (accent), perché è il prezzo di oggi;
  * - sotto i quattro punti non si disegna: una linea fatta di due letture
  *   suggerisce una tendenza che non esiste, meglio il solo numero;
  * - a gradini, non curva: fra due letture il prezzo resta quello, e una curva
@@ -74,7 +74,7 @@ export default function PriceSparkline({ points, className, width = 120, height 
       </defs>
       <path d={area} fill={`url(#${gradientId})`} />
       <path d={d} fill="none" stroke="var(--text-3)" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={endX} cy={endY} r={3} fill="var(--clay)" stroke="var(--card)" strokeWidth={1.5} />
+      <circle cx={endX} cy={endY} r={3} fill="var(--accent)" stroke="var(--card)" strokeWidth={1.5} />
     </svg>
   )
 }

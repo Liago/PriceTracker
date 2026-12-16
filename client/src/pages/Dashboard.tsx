@@ -14,7 +14,7 @@ import TrackingHealthBadge, { needsAttention } from '../components/TrackingHealt
 import PriceSparkline, { type SparkPoint } from '../components/PriceSparkline'
 import type { LayoutContext } from '../components/Layout'
 import type { Product, TrackingHealth } from '../lib/types'
-import { formatDate, priceText, toNumber } from '../lib/format'
+import { LOCALE, formatDate, priceText, toNumber } from '../lib/format'
 import { usePriceTrends, priceChange, formatPercent, type PriceChange } from '../lib/priceTrend'
 import { Card } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
@@ -253,7 +253,7 @@ export default function Dashboard() {
           ? 'Alcuni prezzi hanno raggiunto il tuo obiettivo'
           : 'I tuoi prezzi sono sotto controllo'
 
-  const today = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
+  const today = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' })
 
   const toggleStatus = (next: StatusFilter) => update({ stato: status === next ? 'all' : next })
 
@@ -261,12 +261,12 @@ export default function Dashboard() {
     <div>
       <BlurFade>
         <p className="text-label text-muted-foreground first-letter:uppercase">{today}</p>
-        <h1 className="mt-1 font-serif text-title">{headline}</h1>
+        <h1 className="mt-1 font-display text-title">{headline}</h1>
       </BlurFade>
 
-      {/* I quattro numeri che contano, in alto. Due fanno anche da filtro. */}
+      {/* I quattro numeri che contano, in una sola fascia. Due fanno anche da filtro. */}
       <BlurFade delay={0.05}>
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card className="mt-6 grid grid-cols-2 overflow-hidden lg:grid-cols-4 [&>*]:border-border max-lg:[&>*:nth-child(odd)]:border-r max-lg:[&>*:nth-child(-n+2)]:border-b lg:[&>*:not(:last-child)]:border-r">
           <StatTile label="Prodotti monitorati" value={stats.tracked} />
           <StatTile
             label="Al prezzo obiettivo"
@@ -283,7 +283,7 @@ export default function Dashboard() {
             onToggle={stats.attention > 0 || status === 'attention' ? () => toggleStatus('attention') : undefined}
           />
           <StatTile label="Negozi" value={stats.stores} />
-        </div>
+        </Card>
       </BlurFade>
 
       {/* Ricerca, filtri e vista: una riga sola sopra tutto quello che filtrano. */}
@@ -370,7 +370,7 @@ export default function Dashboard() {
           Array.from({ length: 6 }, (_, i) => <ProductSkeleton key={i} viewMode={viewMode} />)
         ) : fetchError ? (
           <Card className="col-span-full flex flex-col items-center px-6 py-14 text-center">
-            <h2 className="font-serif text-heading">Non riesco a caricare i prodotti</h2>
+            <h2 className="font-display text-heading">Non riesco a caricare i prodotti</h2>
             <p className="mt-2 max-w-md text-muted-foreground">
               Controlla la connessione e riprova. I prezzi continuano a essere controllati anche se questa pagina non si carica.
             </p>
@@ -383,14 +383,14 @@ export default function Dashboard() {
           <Card className="col-span-full flex flex-col items-center px-6 py-14 text-center">
             {isFiltered ? (
               <>
-                <h2 className="font-serif text-heading">Nessun prodotto corrisponde ai filtri</h2>
+                <h2 className="font-display text-heading">Nessun prodotto corrisponde ai filtri</h2>
                 <Button variant="outline" className="mt-5" onClick={clearFilters}>
                   Togli i filtri
                 </Button>
               </>
             ) : (
               <>
-                <h2 className="font-serif text-heading">Non stai ancora monitorando nessun prodotto</h2>
+                <h2 className="font-display text-heading">Non stai ancora monitorando nessun prodotto</h2>
                 <p className="mt-2 max-w-md text-muted-foreground">
                   Incolla il link di una pagina prodotto: il prezzo viene controllato in automatico.
                 </p>
@@ -469,21 +469,20 @@ function StatTile({ label, value, tone, onToggle, active = false }: StatTileProp
   const body = (
     <>
       <p className="text-label text-muted-foreground">{label}</p>
-      <p className={cn('mt-2 text-num font-medium', tone === 'good' && 'text-good', tone === 'watch' && 'text-watch')}>
+      <p className={cn('figure mt-2 text-num', tone === 'good' && 'text-good', tone === 'watch' && 'text-watch')}>
         <NumberTicker value={value} />
       </p>
     </>
   )
 
-  if (!onToggle) return <Card className="px-5 py-4">{body}</Card>
+  if (!onToggle) return <div className="px-5 py-4">{body}</div>
 
   return (
-    <Card
+    <div
       className={cn(
-        'relative transition-[border-color,background-color] duration-150 ease-out',
-        active
-          ? 'border-[color-mix(in_srgb,var(--clay)_60%,var(--line))] bg-[color-mix(in_srgb,var(--clay)_5%,var(--card))]'
-          : 'hover:border-[color-mix(in_srgb,var(--clay)_35%,var(--line))]',
+        'relative transition-colors duration-150 ease-out',
+        // Premuta: la cella si tinge e prende un filo d'inchiostro sotto, come una scheda attiva.
+        active ? 'bg-soft shadow-[inset_0_-3px_0_var(--accent)]' : 'hover:bg-soft',
       )}
     >
       {/* Il bottone copre tutta la tessera: bersaglio grande, un solo tab stop. */}
@@ -492,10 +491,10 @@ function StatTile({ label, value, tone, onToggle, active = false }: StatTileProp
         onClick={onToggle}
         aria-pressed={active}
         aria-label={`${active ? 'Mostra tutti i prodotti' : `Mostra solo: ${label.toLowerCase()}`} (${value})`}
-        className="pressable absolute inset-0 z-10 cursor-pointer rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-clay"
+        className="absolute inset-0 z-10 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
       />
       <div className="px-5 py-4">{body}</div>
-    </Card>
+    </div>
   )
 }
 
@@ -511,7 +510,7 @@ function SelectField({ icon, className, children }: { icon: ReactNode; className
 
 function ViewToggle({ id, viewMode, setViewMode, className }: { id: string; viewMode: ViewMode; setViewMode: (mode: ViewMode) => void; className?: string }) {
   return (
-    <div className={cn('flex shrink-0 rounded-[10px] border border-border bg-soft p-1', className)} role="group" aria-label="Vista">
+    <div className={cn('flex shrink-0 rounded-[8px] border border-border bg-soft p-1', className)} role="group" aria-label="Vista">
       <ViewButton active={viewMode === 'grid'} onClick={() => setViewMode('grid')} label="Griglia" layoutId={`view-mode-${id}`}>
         <LayoutGrid size={18} aria-hidden="true" />
       </ViewButton>
@@ -531,14 +530,14 @@ function ViewButton({ active, onClick, label, layoutId, children }: { active: bo
       aria-label={label}
       aria-pressed={active}
       className={cn(
-        'pressable relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-[7px] transition-colors duration-150',
+        'pressable relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-[5px] transition-colors duration-150',
         active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
       )}
     >
       {active && (
         <motion.span
           layoutId={layoutId}
-          className="absolute inset-0 rounded-[7px] border border-border bg-card shadow-card"
+          className="absolute inset-0 rounded-[5px] border border-border bg-card shadow-card"
           transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
         />
       )}
@@ -571,7 +570,8 @@ function ProductImage({ product, className }: { product: Product; className?: st
 
 /**
  * La variazione del periodo, scritta: freccia + segno + parola, mai il solo
- * colore. Un prezzo che scende è buono (verde), uno che sale è cattivo (rosso).
+ * colore. Un ribasso è un'offerta e prende il cartellino giallo; un rialzo
+ * resta testo rosso, senza fondo: non c'è niente da festeggiare.
  */
 function TrendLabel({ change }: { change: PriceChange }) {
   const period = change.days >= 30 ? 'in 30 giorni' : change.days === 1 ? 'da ieri' : `in ${change.days} giorni`
@@ -585,14 +585,25 @@ function TrendLabel({ change }: { change: PriceChange }) {
     )
   }
 
-  const down = change.direction === 'down'
-  const Icon = down ? TrendingDown : TrendingUp
+  if (change.direction === 'down') {
+    return (
+      <span className="inline-flex items-center gap-2 text-label text-muted-foreground">
+        <Badge tone="offer" className="tabular-nums">
+          <TrendingDown size={14} aria-hidden="true" />
+          <span className="sr-only">Sceso del</span>
+          {formatPercent(change.percent)}
+        </Badge>
+        {period}
+      </span>
+    )
+  }
+
   return (
-    <span className={cn('inline-flex items-center gap-1 text-label font-medium tabular-nums', down ? 'text-good' : 'text-bad')}>
-      <Icon size={14} aria-hidden="true" />
-      <span className="sr-only">{down ? 'Sceso del' : 'Salito del'}</span>
-      {formatPercent(change.percent)}
-      <span className="font-normal text-muted-foreground">{period}</span>
+    <span className="inline-flex items-center gap-1 text-label tabular-nums text-muted-foreground">
+      <TrendingUp size={14} aria-hidden="true" className="text-bad" />
+      <span className="sr-only">Salito del</span>
+      <span className="font-semibold text-bad">{formatPercent(change.percent)}</span>
+      {period}
     </span>
   )
 }
@@ -615,12 +626,12 @@ function ProductCard({ product, trend, viewMode, onDelete }: { product: Product;
     <Card
       className={cn(
         'group relative h-full overflow-hidden transition-[border-color,box-shadow] duration-150 ease-out',
-        'hover:border-[color-mix(in_srgb,var(--clay)_45%,var(--line))] focus-within:border-[color-mix(in_srgb,var(--clay)_45%,var(--line))]',
+        'hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))] focus-within:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))]',
       )}
     >
       <Link
         to={`/product/${product.id}`}
-        className={cn('flex h-full rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-clay', isList ? 'flex-row items-stretch' : 'flex-col')}
+        className={cn('flex h-full rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-accent', isList ? 'flex-row items-stretch' : 'flex-col')}
       >
         <ProductImage
           product={product}
@@ -635,32 +646,29 @@ function ProductCard({ product, trend, viewMode, onDelete }: { product: Product;
               </Badge>
               {showHealth && <TrackingHealthBadge health={product.tracking_health} compact />}
               {atTarget && (
-                <Badge tone="good">
+                <Badge tone="offer">
                   <Target size={13} aria-hidden="true" />
                   Obiettivo raggiunto
                 </Badge>
               )}
             </div>
-            <h3 className="line-clamp-2 font-sans text-body font-medium" title={product.name ?? undefined}>
+            <h3 className="line-clamp-2 text-body font-medium tracking-normal [font-stretch:100%]" title={product.name ?? undefined}>
               {product.name || 'Prodotto senza nome'}
             </h3>
           </div>
 
-          <div className={cn('mt-4 flex flex-wrap items-end gap-x-6 gap-y-2', isList && 'sm:mt-0 sm:shrink-0')}>
-              <div>
-                <p className="text-label text-muted-foreground">Prezzo attuale</p>
-                <p className="text-heading font-medium tabular-nums whitespace-nowrap">
-                  {currency} {priceText(product.current_price)}
-                </p>
-              </div>
-              {hasTarget && (
-                <div>
-                  <p className="text-label text-muted-foreground">Obiettivo</p>
-                  <p className={cn('text-heading tabular-nums whitespace-nowrap', atTarget ? 'text-good' : 'text-muted-foreground')}>
-                    {currency} {priceText(product.target_price)}
-                  </p>
-                </div>
-              )}
+          {/* Il prezzo come su un cartellino: grande, stretto, nero. L'obiettivo sotto, piccolo. */}
+          <div className={cn('mt-4', isList && 'sm:mt-0 sm:shrink-0 sm:text-right')}>
+            <p className="figure text-title whitespace-nowrap">
+              <span className="sr-only">Prezzo attuale: </span>
+              {currency && <span className="figure-unit">{currency}</span>}
+              {priceText(product.current_price)}
+            </p>
+            {hasTarget && (
+              <p className="mt-1 text-label text-muted-foreground tabular-nums">
+                Obiettivo {currency} {priceText(product.target_price)}
+              </p>
+            )}
           </div>
 
           {/* Tendenza: la variazione scritta a sinistra, la sua forma a destra. */}

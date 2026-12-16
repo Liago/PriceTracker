@@ -157,8 +157,8 @@ export default function Settings() {
     return (
       <div className="mx-auto max-w-3xl space-y-4" aria-busy="true">
         <div className="h-10 w-48 animate-pulse rounded bg-soft" />
-        <div className="h-72 animate-pulse rounded-[14px] bg-soft" />
-        <div className="h-56 animate-pulse rounded-[14px] bg-soft" />
+        <div className="h-72 animate-pulse rounded-[12px] bg-soft" />
+        <div className="h-56 animate-pulse rounded-[12px] bg-soft" />
       </div>
     )
   }
@@ -167,7 +167,7 @@ export default function Settings() {
     <div className="mx-auto max-w-3xl">
       <BlurFade>
         <p className="border-b border-border pb-3 text-label text-muted-foreground">Impostazioni · {user?.email}</p>
-        <h1 className="mt-5 font-serif text-title">Come e quanto spesso controllare i prezzi</h1>
+        <h1 className="mt-5 font-display text-title">Come e quanto spesso controllare i prezzi</h1>
       </BlurFade>
 
       <BlurFade delay={0.05}>
@@ -228,7 +228,7 @@ export default function Settings() {
         <Card className="mt-6">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Globe size={20} className="text-clay" aria-hidden="true" />
+              <Globe size={20} className="text-accent" aria-hidden="true" />
               Negozi supportati
             </CardTitle>
             <span className="text-label text-muted-foreground tabular-nums">{domains.length} domini</span>
@@ -248,11 +248,11 @@ export default function Settings() {
             </form>
 
             {domains.length === 0 ? (
-              <p className="mt-4 rounded-[10px] bg-soft px-4 py-3 text-center text-muted-foreground">
+              <p className="mt-4 rounded-[8px] bg-soft px-4 py-3 text-center text-muted-foreground">
                 Nessun dominio configurato: si usano quelli di sistema.
               </p>
             ) : (
-              <ul className="mt-4 max-h-72 divide-y divide-border overflow-y-auto rounded-[10px] border border-border">
+              <ul className="mt-4 max-h-72 divide-y divide-border overflow-y-auto rounded-[8px] border border-border">
                 <AnimatePresence initial={false}>
                   {domains.map((domain) => (
                     <motion.li

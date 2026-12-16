@@ -2,9 +2,9 @@ import { forwardRef, type InputHTMLAttributes, type LabelHTMLAttributes, type Se
 import { cn } from '@/lib/utils'
 
 const FIELD =
-  'h-11 w-full rounded-[10px] border border-border bg-card px-3 text-body text-foreground ' +
+  'h-11 w-full rounded-[8px] border border-border bg-card px-3 text-body text-foreground ' +
   'placeholder:text-subtle transition-[border-color,box-shadow] duration-150 ease-out ' +
-  'focus:border-clay focus:outline-none focus:ring-3 focus:ring-[color-mix(in_srgb,var(--clay)_22%,transparent)] ' +
+  'focus:border-accent focus:outline-none focus:ring-3 focus:ring-[color-mix(in_srgb,var(--accent)_22%,transparent)] ' +
   'disabled:cursor-not-allowed disabled:opacity-50'
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(

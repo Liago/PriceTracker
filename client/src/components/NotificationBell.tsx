@@ -15,7 +15,7 @@ import { cn } from '../lib/utils'
  *
  * Il pannello si apre dall'angolo in alto a destra, cioè dal bottone
  * (transform-origin legato al trigger), in 150 ms; si chiude più in fretta.
- * Il conteggio dei non letti è in clay: è l'unica cosa da guardare qui.
+ * Il conteggio dei non letti è in accent: è l'unica cosa da guardare qui.
  * Ogni notifica mostra il prodotto e, se esiste ancora, porta alla sua pagina:
  * il click la segna anche come letta e chiude il pannello.
  */
@@ -146,10 +146,10 @@ export default function NotificationBell({ userId }: { userId: string }) {
             animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.15, ease: [0.23, 1, 0.32, 1] } }}
             exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.1 } }}
             style={{ transformOrigin: 'top right' }}
-            className="fixed top-16 right-3 left-3 z-50 overflow-hidden rounded-[14px] border border-border bg-card shadow-[0_16px_40px_rgba(0,0,0,0.14)] sm:absolute sm:top-full sm:right-0 sm:left-auto sm:mt-2 sm:w-96"
+            className="fixed top-16 right-3 left-3 z-50 overflow-hidden rounded-[12px] border border-border bg-card shadow-[0_16px_40px_rgba(0,0,0,0.14)] sm:absolute sm:top-full sm:right-0 sm:left-auto sm:mt-2 sm:w-96"
           >
             <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-              <h3 className="font-serif text-heading">Notifiche</h3>
+              <h3 className="font-display text-heading">Notifiche</h3>
               {unreadCount > 0 && (
                 <Button variant="ghost" size="sm" onClick={handleReadAll}>
                   <Check size={14} aria-hidden="true" />
@@ -170,7 +170,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
                     const content = (
                       <>
                         <span
-                          className={cn('mt-2 h-2 w-2 shrink-0 rounded-full', notif.read ? 'bg-transparent' : 'bg-clay')}
+                          className={cn('mt-2 h-2 w-2 shrink-0 rounded-full', notif.read ? 'bg-transparent' : 'bg-accent')}
                           aria-hidden="true"
                         />
                         {notif.products?.image && (
@@ -212,7 +212,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
                             to={`/product/${notif.product_id}`}
                             onClick={() => openProduct(notif)}
                             aria-label={`Apri ${productName}`}
-                            className="group flex min-w-0 flex-1 items-start gap-3 rounded-[10px] px-2 py-1 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                            className="group flex min-w-0 flex-1 items-start gap-3 rounded-[8px] px-2 py-1 transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                           >
                             {content}
                           </Link>
@@ -253,7 +253,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full justify-center text-primary dark:text-clay"
+                className="w-full justify-center text-primary dark:text-accent"
                 onClick={() => {
                   setIsOpen(false)
                   navigate('/notifications')

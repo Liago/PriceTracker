@@ -233,7 +233,7 @@ export default function ProductDetail() {
                 <button
                   type="button"
                   onClick={() => !refreshing && setIsImageModalOpen(true)}
-                  className="flex h-full w-full cursor-zoom-in items-center justify-center rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-clay"
+                  className="flex h-full w-full cursor-zoom-in items-center justify-center rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   aria-label="Ingrandisci immagine"
                 >
                   <img
@@ -254,7 +254,7 @@ export default function ProductDetail() {
               )}
               {refreshing && (
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <Loader2 size={40} className="animate-spin text-clay" aria-label="Aggiornamento in corso" />
+                  <Loader2 size={40} className="animate-spin text-accent" aria-label="Aggiornamento in corso" />
                 </div>
               )}
               {hasImage && !refreshing && (
@@ -271,13 +271,13 @@ export default function ProductDetail() {
           <div className="flex flex-col gap-5">
             <div>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <Badge tone="neutral" className="uppercase tracking-wide">{product.store || 'Negozio sconosciuto'}</Badge>
+                <Badge tone="neutral">{product.store || 'Negozio sconosciuto'}</Badge>
                 <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing} title="Aggiorna i dati adesso">
                   {refreshing ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={15} aria-hidden="true" />}
                   {refreshing ? 'Aggiornamento…' : 'Aggiorna ora'}
                 </Button>
               </div>
-              <h1 className="font-serif text-title lg:line-clamp-3" title={product.name ?? undefined}>{product.name}</h1>
+              <h1 className="font-display text-title lg:line-clamp-3" title={product.name ?? undefined}>{product.name}</h1>
               {product.details?.variant && Object.keys(product.details.variant).length > 0 && (
                 <p className="mt-2 text-label text-muted-foreground">
                   Configurazione monitorata: {Object.entries(product.details.variant).map(([key, value]) =>
@@ -290,7 +290,7 @@ export default function ProductDetail() {
                 href={product.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-flex items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline dark:text-clay"
+                className="mt-3 inline-flex items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline dark:text-accent"
               >
                 Vedi sul negozio <ExternalLink size={15} aria-hidden="true" />
               </a>
@@ -304,13 +304,13 @@ export default function ProductDetail() {
 
                   {refreshing ? (
                     <div className="mt-2 flex flex-col gap-2" aria-hidden="true">
-                      <div className="h-10 w-48 animate-pulse rounded-[10px] bg-soft" />
+                      <div className="h-10 w-48 animate-pulse rounded-[8px] bg-soft" />
                       <div className="h-4 w-56 animate-pulse rounded bg-soft" />
                     </div>
                   ) : availability.unavailable ? (
                     <div className="mt-2 flex flex-wrap items-center gap-3">
-                      <span className="text-num font-medium whitespace-nowrap text-subtle tabular-nums line-through decoration-bad/60 decoration-2">
-                        {currency} {priceText(product.current_price)}
+                      <span className="figure text-num whitespace-nowrap text-subtle line-through decoration-bad/60 decoration-2">
+                        {currency && <span className="figure-unit">{currency}</span>}{priceText(product.current_price)}
                       </span>
                       <Badge tone="bad">
                         <AlertCircle size={13} aria-hidden="true" />
@@ -319,8 +319,8 @@ export default function ProductDetail() {
                     </div>
                   ) : (
                     <div className="mt-2 flex flex-wrap items-center gap-3">
-                      <span className="text-num font-medium whitespace-nowrap">
-                        <span className="mr-1.5 align-baseline text-heading text-muted-foreground">{currency}</span>
+                      <span className="figure text-num whitespace-nowrap">
+                        {currency && <span className="figure-unit">{currency}</span>}
                         {currentPrice !== null ? (
                           <NumberTicker
                             value={currentPrice}
@@ -331,7 +331,7 @@ export default function ProductDetail() {
                       </span>
                       {availability.label && <Badge tone="watch">{availability.label}</Badge>}
                       {atTarget && (
-                        <Badge tone="good">
+                        <Badge tone="offer">
                           <Target size={13} aria-hidden="true" />
                           Obiettivo raggiunto
                         </Badge>
@@ -463,7 +463,7 @@ export default function ProductDetail() {
               <motion.img
                 src={product.image}
                 alt={product.name ?? ''}
-                className="max-h-[90vh] max-w-full rounded-[14px] bg-white object-contain p-4"
+                className="max-h-[90vh] max-w-full rounded-[12px] bg-white object-contain p-4"
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1, transition: { duration: 0.22, ease: EASE_OUT } }}
                 exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.14 } }}
@@ -483,13 +483,13 @@ function DetailSkeleton() {
     <div aria-busy="true" aria-label="Caricamento prodotto">
       <div className="h-5 w-40 animate-pulse rounded bg-soft" />
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="aspect-[4/3] animate-pulse rounded-[14px] bg-soft sm:aspect-[2/1] lg:aspect-auto lg:h-full" />
+        <div className="aspect-[4/3] animate-pulse rounded-[12px] bg-soft sm:aspect-[2/1] lg:aspect-auto lg:h-full" />
         <div className="space-y-4">
           <div className="h-6 w-24 animate-pulse rounded-full bg-soft" />
           <div className="h-10 w-full animate-pulse rounded bg-soft" />
           <div className="h-10 w-2/3 animate-pulse rounded bg-soft" />
-          <div className="h-40 w-full animate-pulse rounded-[14px] bg-soft" />
-          <div className="h-48 w-full animate-pulse rounded-[14px] bg-soft" />
+          <div className="h-40 w-full animate-pulse rounded-[12px] bg-soft" />
+          <div className="h-48 w-full animate-pulse rounded-[12px] bg-soft" />
         </div>
       </div>
     </div>

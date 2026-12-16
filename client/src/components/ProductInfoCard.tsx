@@ -74,7 +74,7 @@ function RatingStars({ rating }: { rating: ProductRating }) {
           {Array.from({ length: 5 }, (_, i) => <Star key={i} size={16} fill="currentColor" strokeWidth={0} />)}
         </span>
         <span
-          className="absolute inset-y-0 left-0 flex gap-0.5 overflow-hidden text-clay"
+          className="absolute inset-y-0 left-0 flex gap-0.5 overflow-hidden text-accent"
           style={{ width: `${(outOfFive / 5) * 100}%` }}
           aria-hidden="true"
         >
@@ -186,7 +186,7 @@ export default function ProductInfoCard({ product, refreshing = false }: { produ
             {sections.length > 0 && active && (
               <div className={cn((facts.length > 0 || rating) && 'pt-5')}>
                 {sections.length > 1 && (
-                  <div className="mb-5 flex w-full rounded-[10px] sm:w-fit border border-border bg-soft p-1" role="tablist" aria-label="Sezioni della scheda">
+                  <div className="mb-5 flex w-full rounded-[8px] sm:w-fit border border-border bg-soft p-1" role="tablist" aria-label="Sezioni della scheda">
                     {sections.map((section) => (
                       <button
                         key={section}
@@ -197,14 +197,14 @@ export default function ProductInfoCard({ product, refreshing = false }: { produ
                         aria-controls={`product-panel-${section}`}
                         onClick={() => setChosen(section)}
                         className={cn(
-                          'pressable relative flex-1 cursor-pointer rounded-[7px] px-2 py-1.5 text-label font-medium whitespace-nowrap transition-colors duration-150 sm:flex-none sm:px-4',
+                          'pressable relative flex-1 cursor-pointer rounded-[5px] px-2 py-1.5 text-label font-medium whitespace-nowrap transition-colors duration-150 sm:flex-none sm:px-4',
                           active === section ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
                         )}
                       >
                         {active === section && (
                           <motion.span
                             layoutId="product-info-tab"
-                            className="absolute inset-0 rounded-[7px] border border-border bg-card shadow-card"
+                            className="absolute inset-0 rounded-[5px] border border-border bg-card shadow-card"
                             transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
                           />
                         )}
@@ -234,7 +234,7 @@ export default function ProductInfoCard({ product, refreshing = false }: { produ
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="mt-2 -ml-2 text-primary dark:text-clay"
+                          className="mt-2 -ml-2 text-primary dark:text-accent"
                           onClick={() => setDescriptionOpen((open) => !open)}
                           aria-expanded={descriptionOpen}
                         >
@@ -249,7 +249,7 @@ export default function ProductInfoCard({ product, refreshing = false }: { produ
                     <ul className="grid grid-cols-1 gap-x-10 gap-y-3 md:grid-cols-2">
                       {features.map((feature, index) => (
                         <li key={index} className="flex gap-3 leading-relaxed">
-                          <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-clay" aria-hidden="true" />
+                          <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
                           <span>{feature}</span>
                         </li>
                       ))}
@@ -261,7 +261,7 @@ export default function ProductInfoCard({ product, refreshing = false }: { produ
                       {groupSpecs(visibleSpecs).map(({ group, items }, groupIndex) => (
                         <div key={`${group ?? 'specs'}-${groupIndex}`} className={cn(groupIndex > 0 && 'mt-5')}>
                           {group && <h4 className="mb-2 text-label font-medium text-muted-foreground">{group}</h4>}
-                          <dl className="overflow-hidden rounded-[10px] border border-border">
+                          <dl className="overflow-hidden rounded-[8px] border border-border">
                             {items.map((spec, index) => (
                               <div
                                 key={`${spec.name}-${index}`}
@@ -281,7 +281,7 @@ export default function ProductInfoCard({ product, refreshing = false }: { produ
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="mt-3 -ml-2 text-primary dark:text-clay"
+                          className="mt-3 -ml-2 text-primary dark:text-accent"
                           onClick={() => setAllSpecs((open) => !open)}
                           aria-expanded={allSpecs}
                         >

@@ -5,14 +5,14 @@ import NotificationBell from './NotificationBell'
 import ThemeToggle from './ThemeToggle'
 import { Button } from './ui/button'
 import { cn } from '../lib/utils'
-import logo from '../assets/logo.png'
+import BrandMark from './BrandMark'
 
 interface HeaderProps {
   onAddProduct: () => void
 }
 
 /**
- * Barra in alto: marchio a sinistra, una sola azione principale in clay
+ * Barra in alto: marchio a sinistra, una sola azione principale in inchiostro
  * ("Aggiungi prodotto"), poi le icone di servizio. L'email resta visibile da
  * tablet in su, così una schermata condivisa dice di chi è.
  */
@@ -22,9 +22,9 @@ export default function Header({ onAddProduct }: HeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-[10px]" aria-label="PriceTracker, vai ai prodotti">
-          <img className="h-8 w-8 shrink-0 object-contain" src={logo} alt="" />
-          <span className="hidden font-serif text-heading sm:block">PriceTracker</span>
+        <Link to="/" className="flex min-w-0 items-center gap-2.5 rounded-[8px]" aria-label="PriceTracker, vai ai prodotti">
+          <BrandMark />
+          <span className="wordmark hidden text-heading sm:block">PriceTracker</span>
         </Link>
 
         {user && (
@@ -47,7 +47,7 @@ export default function Header({ onAddProduct }: HeaderProps) {
               aria-label="Impostazioni"
               className={({ isActive }) =>
                 cn(
-                  'pressable inline-flex h-10 w-10 items-center justify-center rounded-[10px] transition-colors duration-150',
+                  'pressable inline-flex h-10 w-10 items-center justify-center rounded-[8px] transition-colors duration-150',
                   isActive ? 'bg-soft text-foreground' : 'text-muted-foreground hover:bg-soft hover:text-foreground',
                 )
               }

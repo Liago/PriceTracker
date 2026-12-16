@@ -8,6 +8,7 @@ import type { PricePoint } from '../lib/types'
 import { useTheme } from '../context/ThemeContext'
 import { Button } from './ui/button'
 import { cn } from '../lib/utils'
+import { LOCALE } from '../lib/format'
 
 /**
  * Lo storico prezzi, leggibile.
@@ -61,12 +62,13 @@ const DOTS_MAX_POINTS = 100
 const PAN_FRACTION = 0.5
 
 /**
- * Colori dello style kit. La serie che conta è in clay, il resto in grigio.
+ * Colori del tema Cartellino: la serie è inchiostro nel chiaro e giallo nello
+ * scuro, griglia e assi in grigio, la soglia obiettivo tratteggiata.
  * Recharts disegna attributi SVG, quindi servono valori reali e non var(--x).
  */
 const PALETTE = {
-  light: { surface: '#ffffff', series: '#d97757', axis: 'rgba(0,0,0,0.47)', grid: 'rgba(0,0,0,0.08)', text: 'rgba(0,0,0,0.9)', line: 'rgba(0,0,0,0.12)' },
-  dark: { surface: '#1f1f1f', series: '#d97757', axis: 'rgba(255,255,255,0.4)', grid: 'rgba(255,255,255,0.08)', text: 'rgba(255,255,255,0.93)', line: 'rgba(255,255,255,0.12)' },
+  light: { surface: '#ffffff', series: '#1a1f2b', axis: '#646b78', grid: '#eceef1', text: '#1a1f2b', line: '#dfe1e6' },
+  dark: { surface: '#191c22', series: '#ffd23f', axis: '#8a909c', grid: '#23272e', text: '#eef0f3', line: '#2b2f37' },
 } as const
 
 interface Window {
@@ -93,11 +95,11 @@ function makeTickFormatter(span: number) {
         ? { day: 'numeric', month: 'short' }
         : { month: 'short', year: '2-digit' }
 
-  const format = new Intl.DateTimeFormat(undefined, options)
+  const format = new Intl.DateTimeFormat(LOCALE, options)
   return (value: number) => format.format(new Date(value))
 }
 
-const fullDate = new Intl.DateTimeFormat(undefined, {
+const fullDate = new Intl.DateTimeFormat(LOCALE, {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
 })
 
@@ -313,7 +315,7 @@ export default function PriceHistoryChart({ history = [], currency = '', targetP
 
   if (history.length === 0) {
     return (
-      <div className="flex h-[300px] items-center justify-center rounded-[10px] bg-soft text-muted-foreground">
+      <div className="flex h-[300px] items-center justify-center rounded-[8px] bg-soft text-muted-foreground">
         Nessuno storico prezzi, per ora.
       </div>
     )
@@ -325,7 +327,7 @@ export default function PriceHistoryChart({ history = [], currency = '', targetP
     <div>
       {/* I controlli stanno sopra il grafico, in una riga sola. */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 rounded-[10px] border border-border bg-soft p-1" role="group" aria-label="Intervallo">
+        <div className="flex gap-1 rounded-[8px] border border-border bg-soft p-1" role="group" aria-label="Intervallo">
           {PRESETS.map((preset) => {
             const active = presetId === preset.id
             return (
@@ -335,14 +337,14 @@ export default function PriceHistoryChart({ history = [], currency = '', targetP
                 onClick={() => choosePreset(preset.id)}
                 aria-pressed={active}
                 className={cn(
-                  'pressable relative cursor-pointer rounded-[7px] px-3 py-1.5 text-label font-medium transition-colors duration-150',
+                  'pressable relative cursor-pointer rounded-[5px] px-3 py-1.5 text-label font-medium transition-colors duration-150',
                   active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {active && (
                   <motion.span
                     layoutId="chart-preset"
-                    className="absolute inset-0 rounded-[7px] border border-border bg-card shadow-card"
+                    className="absolute inset-0 rounded-[5px] border border-border bg-card shadow-card"
                     transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
                   />
                 )}
@@ -398,7 +400,7 @@ export default function PriceHistoryChart({ history = [], currency = '', targetP
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         className={cn(
-          'h-[300px] w-full touch-pan-y rounded-[10px] outline-none select-none focus-visible:ring-2 focus-visible:ring-clay',
+          'h-[300px] w-full touch-pan-y rounded-[8px] outline-none select-none focus-visible:ring-2 focus-visible:ring-accent',
           canPan && 'cursor-grab active:cursor-grabbing',
         )}
       >
@@ -433,7 +435,7 @@ export default function PriceHistoryChart({ history = [], currency = '', targetP
                 // nel tooltip. Ripeterla su ogni tacca allarga l'asse, manda a
                 // capo l'etichetta e non aggiunge nulla - l'unita' di una scala
                 // si dichiara una volta.
-                tickFormatter={(value: number) => (Number.isInteger(value) ? value : value.toFixed(2)).toLocaleString()}
+                tickFormatter={(value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(2))}
               />
               <Tooltip
                 cursor={{ stroke: colors.axis, strokeWidth: 1 }}
@@ -444,7 +446,7 @@ export default function PriceHistoryChart({ history = [], currency = '', targetP
                   border: `1px solid ${colors.line}`,
                   borderRadius: 10,
                   color: colors.text,
-                  fontFamily: 'var(--sans)',
+                  fontFamily: 'var(--font)',
                   boxShadow: '0 4px 20px rgba(0,0,0,.075)',
                 }}
                 labelStyle={{ color: colors.axis, fontSize: 13, marginBottom: 4 }}
@@ -517,7 +519,7 @@ export default function PriceHistoryChart({ history = [], currency = '', targetP
 
       {/* L'alternativa al grafico: ogni valore leggibile senza passare il mouse. */}
       {showTable && (
-        <div id="price-changes-table" className="mt-3 max-h-80 overflow-auto rounded-[10px] border border-border">
+        <div id="price-changes-table" className="mt-3 max-h-80 overflow-auto rounded-[8px] border border-border">
           <table className="w-full text-left text-label tabular-nums">
             <caption className="sr-only">Variazioni di prezzo nel periodo mostrato, dalla più recente</caption>
             <thead className="sticky top-0 bg-soft text-muted-foreground">

@@ -92,7 +92,8 @@ export function priceChange(points: SparkPoint[] | undefined, current: number | 
   return { percent, direction, days }
 }
 
-const percentFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1, minimumFractionDigits: 0 })
+// Punto decimale come nei prezzi (379.99): una card non mescola 379.99 e 10,7%.
+const percentFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1, minimumFractionDigits: 0 })
 
 export function formatPercent(value: number): string {
   const sign = value > 0 ? '+' : value < 0 ? '−' : ''

@@ -29,9 +29,16 @@ export function priceText(value: number | string | null | undefined): string {
 }
 
 export function formatDate(value: string | null | undefined): string {
-  return value ? new Date(value).toLocaleDateString() : '—'
+  return value ? new Date(value).toLocaleDateString(LOCALE) : '—'
 }
 
 export function formatDateTime(value: string | null | undefined): string {
-  return value ? new Date(value).toLocaleString() : '—'
+  return value ? new Date(value).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' }) : '—'
 }
+
+/**
+ * Le date parlano la lingua dell'interfaccia: con il locale del browser una
+ * pagina in italiano diceva «Wednesday, December 16» e «12/16/2026».
+ * I prezzi no: restano scritti come li salva il database (vedi sopra).
+ */
+export const LOCALE = 'it-IT'
