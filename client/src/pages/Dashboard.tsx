@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo, useCallback, useRef, type FormEvent, type
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
-  Plus, Trash2, Search, Store, ArrowUpDown, ChevronDown, ImageOff, Target, Link2,
+  Plus, Trash2, Search, Store, ArrowUpDown, ImageOff, Target, Link2,
   TrendingDown, TrendingUp, Minus, RotateCw, Loader2, AlertCircle, AlertTriangle,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -14,14 +14,15 @@ import { needsAttention } from '../components/TrackingHealthBadge'
 import PriceSparkline, { type SparkPoint } from '../components/PriceSparkline'
 import type { LayoutContext } from '../components/Layout'
 import type { Product, TrackingHealth } from '../lib/types'
-import { LOCALE, formatDateTime, priceText, toNumber } from '../lib/format'
+import { LOCALE, formatDate, formatDateTime, priceText, toNumber } from '../lib/format'
 import { moneyDiff } from '../lib/money'
 import { errorMessage } from '../lib/api'
 import { useMediaQuery } from '../lib/useMediaQuery'
-import { usePriceTrends, priceChange, formatPercent } from '../lib/priceTrend'
+import { usePriceTrends, priceChange, formatPercent, type PriceChange } from '../lib/priceTrend'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { Input, Select } from '../components/ui/input'
+import { Input } from '../components/ui/input'
+import { Dropdown, type DropdownOption } from '../components/ui/dropdown'
 import { cn } from '../lib/utils'
 
 type SortKey = 'date-desc' | 'date-asc' | 'price-asc' | 'price-desc' | 'name-asc'
@@ -29,6 +30,14 @@ type StatusFilter = 'all' | 'target' | 'attention' | 'notarget'
 
 const SORT_KEYS: SortKey[] = ['date-desc', 'date-asc', 'price-asc', 'price-desc', 'name-asc']
 const STATUS_KEYS: StatusFilter[] = ['all', 'target', 'attention', 'notarget']
+
+const SORT_OPTIONS: DropdownOption<SortKey>[] = [
+  { value: 'date-desc', label: 'Più recenti' },
+  { value: 'date-asc', label: 'Meno recenti' },
+  { value: 'price-asc', label: 'Prezzo crescente' },
+  { value: 'price-desc', label: 'Prezzo decrescente' },
+  { value: 'name-asc', label: 'Nome A-Z' },
+]
 
 /** Le colonne leggere che servono alle schede, ai negozi e all'ora dell'ultimo controllo. */
 interface SummaryRow {
@@ -329,23 +338,22 @@ export default function Dashboard() {
           />
         </div>
         <div className="grid grid-cols-2 gap-2 md:flex">
-          <SelectField icon={<Store size={16} aria-hidden="true" />} className="min-w-0 md:w-44">
-            <Select aria-label="Negozio" value={selectedStore} onChange={(e) => update({ negozio: e.target.value })} className="pl-9">
-              <option value="all">Tutti i negozi</option>
-              {uniqueStores.map((store) => (
-                <option key={store} value={store}>{store}</option>
-              ))}
-            </Select>
-          </SelectField>
-          <SelectField icon={<ArrowUpDown size={16} aria-hidden="true" />} className="min-w-0 md:w-52">
-            <Select aria-label="Ordina per" value={sortBy} onChange={(e) => update({ ordine: e.target.value })} className="pl-9">
-              <option value="date-desc">Più recenti</option>
-              <option value="date-asc">Meno recenti</option>
-              <option value="price-asc">Prezzo crescente</option>
-              <option value="price-desc">Prezzo decrescente</option>
-              <option value="name-asc">Nome A-Z</option>
-            </Select>
-          </SelectField>
+          <Dropdown
+            label="Negozio"
+            icon={<Store size={16} aria-hidden="true" />}
+            className="min-w-0 md:w-48"
+            value={selectedStore}
+            onChange={(value) => update({ negozio: value })}
+            options={[{ value: 'all', label: 'Tutti i negozi' }, ...uniqueStores.map((store) => ({ value: store, label: store }))]}
+          />
+          <Dropdown<SortKey>
+            label="Ordina per"
+            icon={<ArrowUpDown size={16} aria-hidden="true" />}
+            className="min-w-0 md:w-56"
+            value={sortBy}
+            onChange={(value) => update({ ordine: value })}
+            options={SORT_OPTIONS}
+          />
         </div>
       </div>
 
@@ -522,16 +530,6 @@ function AddInline({ inputRef, onAdd }: { inputRef: RefObject<HTMLInputElement |
   )
 }
 
-function SelectField({ icon, className, children }: { icon: ReactNode; className?: string; children: ReactNode }) {
-  return (
-    <div className={cn('relative', className)}>
-      <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-subtle">{icon}</span>
-      {children}
-      <ChevronDown className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-subtle" size={16} aria-hidden="true" />
-    </div>
-  )
-}
-
 function StateBox({ icon, tone, title, text, action }: { icon?: ReactNode; tone?: 'bad'; title: string; text?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center rounded-[12px] border border-dashed border-border px-6 py-14 text-center">
@@ -574,7 +572,7 @@ function Ledger({ products, trends, selectedId, hrefFor, onDelete }: {
             <th scope="col" className={cn(TH, 'text-right')}>Prezzo</th>
             <th scope="col" className={cn(TH, 'text-right')}>Obiettivo</th>
             <th scope="col" className={TH}>Distanza dall’obiettivo</th>
-            <th scope="col" className={TH}>Ultimi 30 giorni</th>
+            <th scope="col" className={TH}>Andamento</th>
             <th scope="col" className={TH}><span className="sr-only">Azioni</span></th>
           </tr>
         </thead>
@@ -662,7 +660,7 @@ function LedgerRow({ product, trend, selected, href, onDelete }: {
         <Distance price={price} target={target} currency={currency} href={href} />
       </td>
       <td className={cn(TD, 'max-md:col-span-2')}>
-        <Trend points={trend} current={price} />
+        <Trend product={product} points={trend} current={price} />
       </td>
       <td className={cn(TD, 'w-12 text-right max-md:hidden')}>
         <Button
@@ -737,32 +735,59 @@ function Distance({ price, target, currency, href }: { price: number | null; tar
   )
 }
 
-/** La forma dei 30 giorni e la variazione scritta: freccia, segno e numero, mai il solo colore. */
-function Trend({ points, current }: { points?: SparkPoint[]; current: number | null }) {
+/**
+ * La colonna di destra, come nella vista a elenco di prima: la forma del
+ * periodo, la variazione scritta con il suo periodo, poi ultimo controllo e
+ * data di fine monitoraggio.
+ */
+function Trend({ product, points, current }: { product: Product; points?: SparkPoint[]; current: number | null }) {
   const change = priceChange(points, current)
   return (
-    <span className="flex items-center gap-3">
-      <PriceSparkline points={points ?? []} width={96} height={28} />
-      {!change ? (
-        <span className="text-muted-foreground">Poche letture</span>
-      ) : change.direction === 'flat' ? (
-        <span className="inline-flex items-center gap-1 text-muted-foreground">
-          <Minus size={14} aria-hidden="true" />
-          Stabile
-        </span>
-      ) : change.direction === 'down' ? (
-        <span className="inline-flex items-center gap-1 font-semibold tabular-nums whitespace-nowrap">
+    <div className="flex w-52 flex-col gap-1 text-label text-subtle max-md:w-auto">
+      {change && <PriceSparkline points={points ?? []} width={120} height={32} className="mb-1" />}
+      {change && <TrendLabel change={change} />}
+      {product.last_checked_at && <span>Ultimo controllo: {formatDate(product.last_checked_at)}</span>}
+      {product.monitoring_until && <span>Fino al: {formatDate(product.monitoring_until)}</span>}
+    </div>
+  )
+}
+
+/**
+ * La variazione del periodo, scritta: freccia + segno + parola, mai il solo
+ * colore. Un ribasso è un'offerta e prende il cartellino giallo; un rialzo
+ * resta testo rosso, senza fondo: non c'è niente da festeggiare.
+ */
+function TrendLabel({ change }: { change: PriceChange }) {
+  const period = change.days >= 30 ? 'in 30 giorni' : change.days === 1 ? 'da ieri' : `in ${change.days} giorni`
+
+  if (change.direction === 'flat') {
+    return (
+      <span className="inline-flex items-center gap-1 text-muted-foreground">
+        <Minus size={14} aria-hidden="true" />
+        Stabile {period}
+      </span>
+    )
+  }
+
+  if (change.direction === 'down') {
+    return (
+      <span className="inline-flex items-center gap-2 text-muted-foreground">
+        <Badge tone="offer" className="tabular-nums">
           <TrendingDown size={14} aria-hidden="true" />
           <span className="sr-only">Sceso del</span>
           {formatPercent(change.percent)}
-        </span>
-      ) : (
-        <span className="inline-flex items-center gap-1 font-semibold tabular-nums whitespace-nowrap text-bad">
-          <TrendingUp size={14} aria-hidden="true" />
-          <span className="sr-only">Salito del</span>
-          {formatPercent(change.percent)}
-        </span>
-      )}
+        </Badge>
+        {period}
+      </span>
+    )
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1 tabular-nums text-muted-foreground">
+      <TrendingUp size={14} aria-hidden="true" className="text-bad" />
+      <span className="sr-only">Salito del</span>
+      <span className="font-semibold text-bad">{formatPercent(change.percent)}</span>
+      {period}
     </span>
   )
 }
