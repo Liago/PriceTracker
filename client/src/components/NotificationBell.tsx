@@ -160,7 +160,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
 
             <div className="max-h-96 overflow-y-auto">
               {notifications.length === 0 ? (
-                <p className="px-4 py-8 text-center text-muted-foreground">Nessuna notifica, per ora.</p>
+                <p className="px-4 py-8 text-center text-muted-foreground">Nessuna notifica, per ora</p>
               ) : (
                 <ul>
                   {notifications.map((notif) => {

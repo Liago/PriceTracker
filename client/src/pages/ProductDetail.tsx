@@ -152,7 +152,7 @@ export default function ProductDetail() {
       } else if (result.priceChanged) {
         toast.success(`Prezzo aggiornato: ${result.previousPrice} → ${result.price}`)
       } else {
-        toast.success('Prodotto aggiornato, prezzo invariato.')
+        toast.success('Prodotto aggiornato, prezzo invariato')
       }
 
       fetchProductAndHistory()

@@ -19,6 +19,8 @@ import {
  *   sola) e curva ease-out decisa invece di "easeOut".
  * - Con "riduci movimento" resta solo la dissolvenza: niente spostamento,
  *   niente blur.
+ * - Blur a zero per default: sfocare intere sezioni costa su dispositivi
+ *   deboli e non spiega nulla. Resta una dissolvenza con 6px di salita.
  */
 
 type MarginType = UseInViewOptions["margin"]
@@ -52,7 +54,7 @@ export function BlurFade({
   direction = "down",
   inView = false,
   inViewMargin = "-50px",
-  blur = "6px",
+  blur = "0px",
   ...props
 }: BlurFadeProps) {
   const ref = useRef(null)

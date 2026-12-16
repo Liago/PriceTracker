@@ -338,7 +338,7 @@ export default function Dashboard() {
           </span>
         )}
         {status !== 'all' && (
-          <Badge tone={status === 'target' ? 'good' : 'watch'} className="pr-1">
+          <Badge tone={status === 'target' ? 'offer' : 'watch'} className="pr-1">
             {status === 'target' ? 'Al prezzo obiettivo' : 'Da verificare'}
             <button
               type="button"
@@ -402,15 +402,16 @@ export default function Dashboard() {
             )}
           </Card>
         ) : (
-          products.map((product, index) => (
-            <BlurFade key={product.id} delay={0.12 + Math.min(index, 8) * 0.04}>
-              <ProductCard
-                product={product}
-                trend={trends.get(product.id)}
-                viewMode={viewMode}
-                onDelete={() => setDeleteProductId(product.id)}
-              />
-            </BlurFade>
+          // Nessuna entrata per card: l'elenco cambia a ogni filtro e a ogni
+          // pagina, e farlo ri-animare ogni volta rallenta chi cerca.
+          products.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              trend={trends.get(product.id)}
+              viewMode={viewMode}
+              onDelete={() => setDeleteProductId(product.id)}
+            />
           ))
         )}
       </div>
@@ -559,10 +560,7 @@ function ProductImage({ product, className }: { product: Product; className?: st
           className="h-full w-full object-contain p-3 mix-blend-multiply"
         />
       ) : (
-        <span className="flex flex-col items-center gap-1 text-label text-subtle">
-          <ImageOff size={20} aria-hidden="true" />
-          Nessuna immagine
-        </span>
+        <ImageOff size={20} className="text-subtle" role="img" aria-label="Nessuna immagine" />
       )}
     </div>
   )

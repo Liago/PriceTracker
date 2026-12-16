@@ -186,7 +186,7 @@
   h3 {
     font-family: var(--font);
     font-stretch: 112%;
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.012em;
     margin: 0;
     text-wrap: balance;
@@ -239,7 +239,7 @@
    */
   .figure {
     font-stretch: 75%;
-    font-weight: 750;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
   }
@@ -265,7 +265,7 @@
 @layer components {
   .wordmark {
     font-stretch: 115%;
-    font-weight: 750;
+    font-weight: 700;
     letter-spacing: -0.02em;
   }
 }

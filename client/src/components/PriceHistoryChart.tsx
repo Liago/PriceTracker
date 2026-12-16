@@ -316,7 +316,7 @@ export default function PriceHistoryChart({ history = [], currency = '', targetP
   if (history.length === 0) {
     return (
       <div className="flex h-[300px] items-center justify-center rounded-[8px] bg-soft text-muted-foreground">
-        Nessuno storico prezzi, per ora.
+        Nessuno storico prezzi, per ora
       </div>
     )
   }
@@ -406,7 +406,7 @@ export default function PriceHistoryChart({ history = [], currency = '', targetP
       >
         {visible.length === 0 || !view ? (
           <div className="flex h-full items-center justify-center text-muted-foreground">
-            Nessuna lettura in questo periodo.
+            Nessuna lettura in questo periodo
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
